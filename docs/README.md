@@ -39,6 +39,8 @@ $$\left\Vert \mathbf{a}_{\text{meas}, k} - \mathbf{b}_{\text{acc}} \right\Vert_2
 
   $`\mathbf{g}_{\text{IMU, upright}} = \begin{pmatrix} 0 \\ 0 \\ 1 \end{pmatrix}`$
 
+---
+
 ## 3. Two-step rotation sequence
 
 Starting from the reference vector $`\mathbf{v}_0 = (0, 0, 1)^T`$, poses are parameterized by two sequential right-handed rotations:
@@ -58,7 +60,7 @@ Because $`\theta \in \left[-\frac{\pi}{2}, \frac{\pi}{2}\right]`$ gives $`\sin\t
 
 ### 3.1 Right-Handed Rotation Matrices
 
-$$`R_y(\theta) = \begin{pmatrix}
+$$R_y(\theta) = \begin{pmatrix}
 \cos\theta & 0 & \sin\theta \\
 0 & 1 & 0 \\
 -\sin\theta & 0 & \cos\theta
@@ -67,15 +69,15 @@ R_x(\phi) = \begin{pmatrix}
 1 & 0 & 0 \\
 0 & \cos\phi & -\sin\phi \\
 0 & \sin\phi & \cos\phi
-\end{pmatrix}`$$
+\end{pmatrix}$$
 
 ### 3.2 Forward Transformation from $`\mathbf{v}_0 = (0, 0, 1)^T`$
 
 Applying pitch $`\theta`$ followed by roll $`\phi`$:
 
-$$`\mathbf{v}_1 = R_y(\theta)\begin{pmatrix} 0 \\ 0 \\ 1 \end{pmatrix} = \begin{pmatrix} \sin\theta \\ 0 \\ \cos\theta \end{pmatrix}`$$
+$$\mathbf{v}_1 = R_y(\theta)\begin{pmatrix} 0 \\ 0 \\ 1 \end{pmatrix} = \begin{pmatrix} \sin\theta \\ 0 \\ \cos\theta \end{pmatrix}$$
 
-$$`\mathbf{p} = R_x(\phi)\mathbf{v}_1 = \begin{pmatrix} \sin\theta \\ -\cos\theta\sin\phi \\ \cos\theta\cos\phi \end{pmatrix}`$$
+$$\mathbf{p} = R_x(\phi)\mathbf{v}_1 = \begin{pmatrix} \sin\theta \\ -\cos\theta\sin\phi \\ \cos\theta\cos\phi \end{pmatrix}$$
 
 ### 3.3 Inverse Angles for a Target Unit Vector $`\mathbf{p} = (x, y, z)^T`$
 

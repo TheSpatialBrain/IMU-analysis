@@ -1,0 +1,240 @@
+library(rgl)
+
+# Construct a 3x3 right-handed pitch rotation matrix R_y(theta) about the +Y axis.
+# Note: matrix() in R fills column-by-column by default, so the 3 columns are:
+# col 1 = (cos(theta), 0, sin(theta))^T, col 2 = (0, 1, 0)^T, col 3 = (-sin(theta), 0, cos(theta))^T.
+rot_y <- function(theta) {
+  matrix(c(
+    cos(theta), 0, -sin(theta),
+    0,          1,  0,
+    sin(theta), 0,  cos(theta)
+  ), nrow = 3, ncol = 3)
+}
+
+# Construct a 3x3 right-handed roll rotation matrix R_x(phi) about the +X axis.
+# Filled column-by-column: col 1 = (1, 0, 0)^T, col 2 = (0, cos(phi), -sin(phi))^T,
+# col 3 = (0, sin(phi), cos(phi))^T.
+rot_x <- function(phi) {
+  matrix(c(
+    1,  0,        0,
+    0,  cos(phi), sin(phi),
+    0, -sin(phi), cos(phi)
+  ), nrow = 3, ncol = 3)
+}
+
+format_p <- function(p, tol=1e-12) {
+  
+  # Coerce `target` to a plain numeric vector so matrix/arithmetic ops behave consistently
+  p <- as.numeric(p)
+  
+  # Reject non-3D inputs or missing values early before computing norms
+  if (length(p) != 3 || any(is.na(p))) {
+    stop("`p` must be a numeric vector of length 3.")
+  }
+  
+  # Compute Euclidean length of `target` to normalize onto the unit sphere
+  norm_p <- sqrt(sum(p^2))
+  
+  # Guard against division by zero if a zero or near-zero vector is supplied
+  if (norm_p < tol) {
+    stop("`target` cannot be the zero vector.")
+  }
+  
+  # Unit destination vector `p` = (x, y, z)^T on the unit sphere
+  p <- p / norm_p
+ 
+  return(p) 
+}
+
+angles_from_target <- function(p, tol = 1e-12) {
+  
+  p <- format_p(p)
+  
+  # Clamp p[1] (the x-coordinate) to [-1, 1] to prevent NaN from floating-point rounding in asin()
+  x <- max(-1, min(1, p[1]))
+  
+  # Solve for pitch angle theta in [-pi/2, pi/2] from x = sin(theta)
+  theta <- asin(x)
+  
+  # Solve for roll angle phi in [-pi, pi] from y = -cos(theta)*sin(phi) and z = cos(theta)*cos(phi).
+  # At the +/-X poles (|x| ~ 1, cos(theta) ~ 0), roll around X leaves the point unchanged, so phi = 0.
+  phi <- if (abs(abs(x) - 1) < tol) 0 else atan2(-p[2], p[3])
+  
+  c(theta = theta, phi = phi)
+}
+
+view_matrix_from_pos <- function(pos, up_vec = c(0, 0, 1)) {
+  pos <- as.numeric(pos)
+  out_dir <- pos / sqrt(sum(pos^2))       # Points from origin (0,0,0) toward viewer
+  fwd_dir <- -out_dir                     # Points from viewer toward origin (0,0,0)
+  
+  # Screen right = fwd_dir x up_vec
+  right_raw <- c(
+    fwd_dir[2] * up_vec[3] - fwd_dir[3] * up_vec[2],
+    fwd_dir[3] * up_vec[1] - fwd_dir[1] * up_vec[3],
+    fwd_dir[1] * up_vec[2] - fwd_dir[2] * up_vec[1]
+  )
+  right_dir <- right_raw / sqrt(sum(right_raw^2))
+  
+  # Screen up = right_dir x fwd_dir (+Z stays upward)
+  up_dir <- c(
+    right_dir[2] * fwd_dir[3] - right_dir[3] * fwd_dir[2],
+    right_dir[3] * fwd_dir[1] - right_dir[1] * fwd_dir[3],
+    right_dir[1] * fwd_dir[2] - right_dir[2] * fwd_dir[1]
+  )
+  
+  m <- diag(4)
+  m[1, 1:3] <- right_dir
+  m[2, 1:3] <- up_dir
+  m[3, 1:3] <- out_dir
+  m
+}
+
+# Compute pitch (theta) and roll (phi) angles on the unit sphere from v0 = (0, 0, 1)
+# to a normalized target vector `target`, and optionally visualize the two-step
+# rotation arcs in 3D using `rgl`.
+#
+# Parameters:
+#   target      - Numeric vector of length 3 specifying the destination direction.
+#   plot        - Logical; whether to render the 3D `rgl` scene (default TRUE).
+#   n_steps     - Number of interpolation points sampled along each rotation arc.
+#   show_axes   - Logical; whether to draw +/-X, +/-Y, +/-Z reference axes and labels.
+#   clear_scene - Logical; whether to open a fresh `rgl` device with a white background.
+#   view_pos    - Numeric vector of length 3 defining the camera viewpoint direction
+#                 (defaults to c(-0.5, -0.5, 0.5)) passed to `view_matrix_from_pos()`.
+plot_sphere_rotations <- function(target,
+                                  tol=1e-12,
+                                  plot = TRUE,
+                                  n_steps = 100,
+                                  clear_scene = TRUE,
+                                  view_pos = c(-0.5, -0.5, 0.5)) {
+  
+  p <- format_p(target, tol)
+  
+  angles <- angles_from_target(target, tol)
+  theta <- as.numeric(angles['theta'])
+  phi <- as.numeric(angles['phi'])
+  
+  # Initial reference unit vector at zero rotation (theta = 0, phi = 0)
+  v0 <- c(0, 0, 1)
+  
+  # Intermediate point v1 on the unit sphere after applying first rotation R_y(theta) to v0
+  v1 <- as.numeric(rot_y(theta) %*% v0)
+  
+  if (isTRUE(plot)) {
+    # Generate `n_steps` evenly spaced pitch angles from 0 to `theta`
+    theta_seq <- seq(0, theta, length.out = n_steps)
+    
+    # Evaluate v0 rotated by each intermediate pitch angle to trace the pitch arc in the XZ plane
+    pitch_arc <- t(vapply(theta_seq, function(th) as.numeric(rot_y(th) %*% v0), numeric(3)))
+    
+    # Generate `n_steps` evenly spaced roll angles from 0 to `phi`
+    phi_seq <- seq(0, phi, length.out = n_steps)
+    
+    # Evaluate v1 rotated by each intermediate roll angle to trace the roll arc at constant x = sin(theta)
+    roll_arc <- t(vapply(phi_seq, function(ph) as.numeric(rot_x(ph) %*% v1), numeric(3)))
+    
+    # Open a new `rgl` graphics window with a clean white background when requested
+    if (clear_scene) {
+      open3d()
+      bg3d("white")
+    }
+    
+    # Draw a semi-transparent unit sphere centered at the origin to provide spatial context
+    spheres3d(0, 0, 0, radius = 1, color = "#D9E2EC", alpha = 0.25, lit = TRUE)
+    
+    # Overlay a slightly larger wireframe sphere to accentuate curvature and 3D depth
+    spheres3d(0, 0, 0, radius = 1.001, color = "#BCCCDC", front = "lines", back = "lines", alpha = 0.35)
+    
+    # Draw signed coordinate axes and axis labels outside the unit sphere
+    
+    # Half-length of each axis line in scene units (extends past unit radius = 1)
+    axis_len <- 1.35
+    
+    # Draw +X / -X axis segment in red
+    segments3d(rbind(c(-axis_len, 0, 0), c(axis_len, 0, 0)), col = "#D64545", lwd = 1.5)
+    
+    # Draw +Y / -Y axis segment in green
+    segments3d(rbind(c(0, -axis_len, 0), c(0, axis_len, 0)), col = "#2F9E44", lwd = 1.5)
+    
+    # Draw +Z / -Z axis segment in blue
+    segments3d(rbind(c(0, 0, -axis_len), c(0, 0, axis_len)), col = "#1971C2", lwd = 1.5)
+    
+    # Place bold axis labels slightly beyond the positive tip of each axis
+    text3d(
+      x = c(axis_len + 0.08, 0, 0),
+      y = c(0, axis_len + 0.08, 0),
+      z = c(0, 0, axis_len + 0.08),
+      texts = c("+X", "+Y", "+Z"),
+      col = c("#D64545", "#2F9E44", "#1971C2"),
+      cex = 1.1, font = 2
+    )
+    
+    # Draw the first rotation trajectory (pitch about Y, v0 -> v1) as a thick orange curve
+    lines3d(pitch_arc, col = "#E67700", lwd = 4)
+    
+    # Draw the second rotation trajectory (roll about X, v1 -> p) as a thick purple curve
+    lines3d(roll_arc,  col = "#7048E8", lwd = 4)
+    
+    # Stack the three key waypoints (start, post-pitch intermediate, final target) as rows
+    pts <- rbind(v0, v1, p)
+    
+    # Render spheres marking v0 (blue), v1 (orange), and p (red)
+    spheres3d(pts, radius = 0.032, col = c("#1971C2", "#E67700", "#C92A2A"))
+    
+    # Place radial offset text annotations for each waypoint, showing angles in degrees
+    text3d(
+      pts * 1.12,
+      texts = c(
+        "Start (0,0,1)",
+        sprintf("After Pitch (%.1f°)", theta * 180 / pi),
+        sprintf("Target (Roll %.1f°)", phi * 180 / pi)
+      ),
+      col = c("#1971C2", "#D9480F", "#C92A2A"),
+      cex = 0.95, font = 2
+    )
+    
+    # Orient camera from `view_pos` = (0.5, 0.5, 0.5) toward origin with +Z upward
+    cam_matrix <- view_matrix_from_pos(view_pos, up_vec = c(0, 0, 1))
+    
+    # Apply the custom view matrix, field of view (30 deg), and zoom level (0.85)
+    view3d(userMatrix = cam_matrix, fov = 30, zoom = 0.85)
+  }
+  
+  # Return geometric and angular details invisibly for programmatic inspection
+  invisible(list(
+    target = p,
+    intermediate = v1,
+    theta_rad = theta,
+    phi_rad = phi,
+    theta_deg = theta * 180 / pi,
+    phi_deg = phi * 180 / pi
+  ))
+}
+
+# Generate N approximately evenly-distributed points on the unit sphere
+# using a Fibonacci spiral lattice
+fibonacci_sphere <- function(n) {
+  if (!is.numeric(n) || length(n) != 1 || n < 1) {
+    stop("`n` must be a positive integer.")
+  }
+  n <- as.integer(n)
+  if (n == 1L) {
+    return(matrix(c(0, 0, 1), nrow = 1, ncol = 3,
+                  dimnames = list("pose_1", c("x", "y", "z"))))
+  }
+  
+  golden_angle <- pi * (3 - sqrt(5))
+  idx <- seq.int(0L, n - 1L)
+  
+  z <- 1 - 2 * idx / (n - 1)
+  radius_xy <- sqrt(pmax(0, 1 - z^2))
+  azim <- golden_angle * idx
+  
+  x <- radius_xy * cos(azim)
+  y <- radius_xy * sin(azim)
+  
+  pts <- cbind(x = x, y = y, z = z)
+  rownames(pts) <- paste0("pose_", seq_len(n))
+  pts
+}

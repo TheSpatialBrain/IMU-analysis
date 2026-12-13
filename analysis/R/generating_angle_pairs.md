@@ -23,6 +23,8 @@ n <- 10  # Number of positions
 generate_pitch_roll_poses(n)
 ```
 
+The result is a N x 7 matrix of target sphere coordinates and pitch-roll angles:
+
 ``` console
                   x          y          z   theta_rad    phi_rad  theta_deg    phi_deg
 pose_1   0.00000000  0.0000000  1.0000000  0.00000000  0.0000000   0.000000    0.00000

@@ -1,5 +1,5 @@
 ---
-title: "Two-Motor IMU Calibration: Step-by-Step Code Guide"
+title: "Generating Pitch-Roll Angle Pairs"
 output:
   html_document:
     toc: true

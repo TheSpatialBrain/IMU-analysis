@@ -56,9 +56,9 @@ Because $`\theta \in \left[-\frac{\pi}{2}, \frac{\pi}{2}\right]`$ gives $`\sin\t
 
 ---
 
-## 3. Forward and inverse pitch-roll kinematics
+## 4. Forward and inverse pitch-roll kinematics
 
-### 3.1 Right-Handed Rotation Matrices
+### 4.1 Right-handed rotation matrices
 
 $$R_y(\theta) = \begin{pmatrix}
 \cos\theta & 0 & \sin\theta \\
@@ -71,7 +71,7 @@ R_x(\phi) = \begin{pmatrix}
 0 & \sin\phi & \cos\phi
 \end{pmatrix}$$
 
-### 3.2 Forward Transformation from $`\mathbf{v}_0 = (0, 0, 1)^T`$
+### 4.2 Forward transformation from $`\mathbf{v}_0 = (0, 0, 1)^T`$
 
 Applying pitch $`\theta`$ followed by roll $`\phi`$:
 
@@ -79,7 +79,7 @@ $$\mathbf{v}_1 = R_y(\theta)\begin{pmatrix} 0 \\ 0 \\ 1 \end{pmatrix} = \begin{p
 
 $$\mathbf{p} = R_x(\phi)\mathbf{v}_1 = \begin{pmatrix} \sin\theta \\ -\cos\theta\sin\phi \\ \cos\theta\cos\phi \end{pmatrix}$$
 
-### 3.3 Inverse Angles for a Target Unit Vector $`\mathbf{p} = (x, y, z)^T`$
+### 4.3 Inverse angles for a target unit vector $`\mathbf{p} = (x, y, z)^T`$
 
 * **Pitch** ($`\theta \in \left[-\frac{\pi}{2}, \frac{\pi}{2}\right]`$):
 
@@ -96,7 +96,7 @@ $$\phi = \begin{cases}
 
 ---
 
-## 4. Fibonacci Sphere Pose Sampling
+## 4. Fibonacci sphere pose sampling
 
 To distribute $`N`$ static calibration poses approximately uniformly over the unit sphere, index $`i \in \{0, 1, \dots, N - 1\}`$ with golden angle $`\gamma = \pi\left(3 - \sqrt{5}\right)`$:
 

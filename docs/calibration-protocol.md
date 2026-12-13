@@ -14,15 +14,20 @@ $$\left\Vert \mathbf{a}_{\text{meas}, k} - \mathbf{b}_{\text{acc}} \right\Vert_2
 
 * $`\mathbf{a}_{\text{meas}, k} = (a_{x,k}, a_{y,k}, a_{z,k})^T`$: Mean raw 3-axis accelerometer reading in $`g`$-units during the $`k`$-th stationary hold. At rest ($`\mathbf{a}_{\text{linear}} = \mathbf{0}`$), a static additive-bias model gives:
 
-  $$`\mathbf{a}_{\text{meas}, k} \approx \mathbf{g}_{\text{IMU}, k} + \mathbf{b}_{\text{acc}} + \boldsymbol{\epsilon}_k`$$
+  $`\mathbf{a}_{\text{meas}, k} \approx \mathbf{g}_{\text{IMU}, k} + \mathbf{b}_{\text{acc}} + \boldsymbol{\epsilon}_k`$
 
   where $`\mathbf{g}_{\text{IMU}, k}`$ is the gravity vector in the IMU sensor frame at pose $`k`$, $`\mathbf{b}_{\text{acc}} = (b_x, b_y, b_z)^T`$ is the constant bias (offset) vector, and $`\boldsymbol{\epsilon}_k`$ is zero-mean sensor and averaging noise.
 
 * $`\mathbf{b}_{\text{acc}}`$: Constant 3-element accelerometer offset vector. Subtracting $`\mathbf{b}_{\text{acc}}`$ centers the sphere of static readings back on the origin $`(0, 0, 0)`$.
 
-* $`\left\Vert \cdot \right\Vert_2`$: Euclidean ($`L_2`$) norm $`\left\Vert \mathbf{a}_{\text{meas}, k} - \mathbf{b}_{\text{acc}} \right\Vert_2 = \sqrt{(a_{x,k} - b_x)^2 + (a_{y,k} - b_y)^2 + (a_{z,k} - b_z)^2}`$
+* $`\left\Vert \cdot \right\Vert_2`$: Euclidean ($`L_2`$) norm:
 
-* $`\approx 1`$: Stationary gravitational acceleration magnitude of $`1 g`$. Because the constraint depends only on norm consistency across distinct orientations, exact pose knowledge is not required to fit $`\mathbf{b}_{\text{acc}}`$, provided the sensor remains stationary during each hold and poses span well-distributed directions across $`(x, y, z)`$.
+  $`\left\Vert \mathbf{a}_{\text{meas}, k} - \mathbf{b}_{\text{acc}} \right\Vert_2 = \sqrt{(a_{x,k} - b_x)^2 + (a_{y,k} - b_y)^2 + (a_{z,k} - b_z)^2}`$
+
+* $`\approx 1`$: Stationary gravitational acceleration magnitude of $`1 g`$.
+
+> [!NOTE]
+> Because the constraint depends only on norm consistency across distinct orientations, exact pose knowledge is not required to fit $`\mathbf{b}_{\text{acc}}`$, provided the sensor remains stationary during each hold and poses span well-distributed directions across $`(x, y, z)`$.
 
 ## 2. Coordinate Frame and Rotation Conventions
 

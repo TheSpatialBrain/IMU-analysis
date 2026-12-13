@@ -10,4 +10,8 @@ For the full mathematical framework, see [`math_framework.md`](../../docs/math_f
 
 ## 2. Generate a series of pitch-roll angle pairs
 
-Start by sourcing the functions in [`compute_rotation_sequence.R`](./R/compute_rotation_sequence.R)
+Start by sourcing the functions in [`compute_rotation_sequence.R`](./R/compute_rotation_sequence.R):
+
+```
+source("path_to/IMU-calibration/analysis/r/R/compute_rotation_sequence.R")
+```

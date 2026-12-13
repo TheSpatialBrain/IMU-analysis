@@ -1,8 +1,8 @@
-# Two-Motor IMU Calibration Protocol
+# Two-axis IMU calibration principle
 
 Mathematical model, coordinate frame conventions, rotation kinematics, and target pose generation for calibrating a 3-axis accelerometer on a two-motor rig.
 
-## 1. Gravity-Norm Constraint and Sensor Bias Model
+## 1. Gravity-norm constraint and sensor bias model
 
 In **static conditions**, an accelerometer **only measures gravity**, which corresponds to an **acceleration vector with a norm of $`1 g`$**. Changing the orientation of a 3-axis accelerometer alters how gravity is distributed across its axes, while the norm of measured acceleration remains $`1 g`$. Per-axis accelerometer biases (offsets) can be estimated across $`K`$ static calibration orientations by enforcing the **gravity-norm constraint**:
 
@@ -27,9 +27,9 @@ $$\left\Vert \mathbf{a}_{\text{meas}, k} - \mathbf{b}_{\text{acc}} \right\Vert_2
 > [!NOTE]
 > Because the constraint depends only on norm consistency across distinct orientations, exact pose knowledge is not required to fit $`\mathbf{b}_{\text{acc}}`$, provided the sensor remains stationary during each hold and poses span well-distributed directions across $`(x, y, z)`$.
 
-## 2. Coordinate Frame and Rotation Conventions
+## 2. Coordinate frame and rotation conventions
 
-* All acceleration vectors and rotations are expressed in a **right-handed reference frame** ($`\mathbf{x} \times \mathbf{y} = \mathbf{z}`$).
+* All acceleration vectors and rotations are expressed in a [**right-handed reference frame**](https://en.wikipedia.org/wiki/Right-hand_rule) ($`\mathbf{x} \times \mathbf{y} = \mathbf{z}`$).
 
 * For an **upright IMU** (with its $`+z`$-axis pointing toward the zenith), the gravitational acceleration vector in the IMU sensor frame points upward:
 

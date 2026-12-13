@@ -1,5 +1,6 @@
 library(rgl)
 
+
 # Rotation matrices ----
 
 # Construct a 3x3 right-handed pitch rotation matrix R_y(theta) about the +Y axis.
@@ -24,8 +25,11 @@ rot_x <- function(phi) {
   ), nrow = 3, ncol = 3)
 }
 
+
 # Inverse angle calculation ----
 
+# Validate a 3D target vector `p`, reject near-zero vectors below `tol`,
+# and return its unit-length vector on the unit sphere.
 format_p <- function(p, tol=1e-12) {
   
   # Coerce `target` to a plain numeric vector so matrix/arithmetic ops behave consistently
@@ -50,6 +54,8 @@ format_p <- function(p, tol=1e-12) {
   return(p) 
 }
 
+# Compute pitch (theta about +Y) and roll (phi about +X) angles in radians
+# for a normalized 3D target vector `p`, setting `phi = 0` near the +/-X poles.
 angles_from_target <- function(p, tol = 1e-12) {
   
   p <- format_p(p)
@@ -66,6 +72,7 @@ angles_from_target <- function(p, tol = 1e-12) {
   
   c(theta = theta, phi = phi)
 }
+
 
 # Target poses distribution ----
 
@@ -96,8 +103,32 @@ fibonacci_sphere <- function(n) {
   pts
 }
 
+
+# Pitch-roll angle series ----
+
+# Generate an N x 7 matrix of target sphere coordinates and pitch-roll angles
+# for N evenly distributed poses on the unit sphere.
+# Columns: x, y, z (target unit vector), theta_rad, phi_rad (radians),
+#          theta_deg, phi_deg (degrees).
+generate_pitch_roll_poses <- function(n, tol = 1e-12) {
+  targets <- fibonacci_sphere(n)
+  
+  angles <- t(apply(targets, 1L, angles_from_target, tol = tol))
+  colnames(angles) <- c("theta_rad", "phi_rad")
+  
+  angles_deg <- angles * (180 / pi)
+  colnames(angles_deg) <- c("theta_deg", "phi_deg")
+  
+  out <- cbind(targets, angles, angles_deg)
+  rownames(out) <- rownames(targets)
+  out
+}
+
+
 # Rgl plotting ----
 
+# Construct a 4x4 camera view matrix looking from `pos` toward the origin (0, 0, 0)
+# using `up_vec` as the world up reference to orient screen right, up, and out axes.
 view_matrix_from_pos <- function(pos, up_vec = c(0, 0, 1)) {
   pos <- as.numeric(pos)
   out_dir <- pos / sqrt(sum(pos^2))       # Points from origin (0,0,0) toward viewer

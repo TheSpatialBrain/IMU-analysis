@@ -18,7 +18,7 @@ $$\left\Vert \mathbf{a}_{\text{meas}, k} - \mathbf{b}_{\text{acc}} \right\Vert_2
 
   where $\mathbf{g}_{\text{IMU}, k}$ is the gravity vector in the IMU sensor frame at pose $k$, $\mathbf{b}_{\text{acc}} = (b_x, b_y, b_z)^T$ is the constant bias (offset) vector, and $\boldsymbol{\epsilon}_k$ is zero-mean sensor and averaging noise.
 
-* **$\mathbf{b}_{\text{acc}}$:** Constant 3-element accelerometer offset vector. Subtracting $\mathbf{b}_{\text{acc}}$ centers the sphere of static readings back on the origin $(0, 0, 0)$.
+* $\mathbf{b}_{\text{acc}}$: Constant 3-element accelerometer offset vector. Subtracting $\mathbf{b}_{\text{acc}}$ centers the sphere of static readings back on the origin $(0, 0, 0)$.
 
 * **$\left\Vert \cdot \right\Vert_2$:** Euclidean ($L_2$) norm:
 

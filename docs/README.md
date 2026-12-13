@@ -81,20 +81,20 @@ $$\mathbf{p} = R_x(\phi)\mathbf{v}_1 = \begin{pmatrix} \sin\theta \\ -\cos\theta
 
 ### 3.3 Inverse Angles for a Target Unit Vector $`\mathbf{p} = (x, y, z)^T`$
 
-1. **Pitch** ($`\theta \in \left[-\frac{\pi}{2}, \frac{\pi}{2}\right]`$):
+* **Pitch** ($`\theta \in \left[-\frac{\pi}{2}, \frac{\pi}{2}\right]`$):
 
-   $$\theta = \arcsin(x)$$
+$$\theta = \arcsin(x)$$
 
-2. **Roll** ($`\phi \in [-\pi, \pi]`$):
+* **Roll** ($`\phi \in [-\pi, \pi]`$):
 
-  * $`\phi = 0`$ if $`|x| = 1`$ ($`\theta = \pm\frac{\pi}{2}, \cos\theta = 0`$)
+* $`\phi = 0`$ if $`|x| = 1`$ ($`\theta = \pm\frac{\pi}{2}, \cos\theta = 0`$)
   
-  * $`\phi = \mathrm{atan2}(-y, z)`$ if $`|x| < 1`$ ($`\cos\theta > 0`$)
+* $`\phi = \mathrm{atan2}(-y, z)`$ if $`|x| < 1`$ ($`\cos\theta > 0`$)
 
-   $$\phi = \begin{cases}
-   0 & \text{if } |x| = 1 \quad (\theta = \pm\frac{\pi}{2}, \cos\theta = 0) \\
-   \mathrm{atan2}(-y, z) & \text{if } |x| < 1 \quad (\cos\theta > 0)
-   \end{cases}$$
+$$\phi = \begin{cases}
+0 & \text{if } |x| = 1 \quad (\theta = \pm\frac{\pi}{2}, \cos\theta = 0) \\
+\mathrm{atan2}(-y, z) & \text{if } |x| < 1 \quad (\cos\theta > 0)
+\end{cases}$$
 
    When $`|x| = 1`$, the vector lies on the $`\pm x`$ roll axis, so rotation about $`x`$ does not move it and $`\phi = 0`$.
 

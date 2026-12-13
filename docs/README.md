@@ -1,4 +1,4 @@
-# Two-axis IMU calibration principle
+# Two-axis IMU calibration
 
 Mathematical model, coordinate frame conventions, rotation kinematics, and target pose generation for calibrating a 3-axis accelerometer on a two-motor rig.
 
@@ -6,11 +6,13 @@ Mathematical model, coordinate frame conventions, rotation kinematics, and targe
 
 ## 1. Gravity-norm constraint and sensor bias model
 
+### 1.1 Principle
+
 In **static conditions**, an accelerometer **only measures gravity**, which corresponds to an **acceleration vector with a norm of $`1 g`$**. Changing the orientation of a 3-axis accelerometer alters how gravity is distributed across its axes, while the norm of measured acceleration remains $`1 g`$. Per-axis accelerometer biases (offsets) can be estimated across $`K`$ static calibration orientations by enforcing the **gravity-norm constraint**:
 
 $$\left\Vert \mathbf{a}_{\text{meas}, k} - \mathbf{b}_{\text{acc}} \right\Vert_2 \approx 1 \quad \text{for each static pose } k$$
 
-**Term-by-term breakdown:**
+### 1.2 Term-by-term breakdown
 
 * $`\mathbf{a}_{\text{meas}, k} = (a_{x,k}, a_{y,k}, a_{z,k})^T`$: Mean raw 3-axis accelerometer reading in $`g`$-units during the $`k`$-th stationary hold. At rest ($`\mathbf{a}_{\text{linear}} = \mathbf{0}`$), a static additive-bias model gives:
 
@@ -31,11 +33,15 @@ $$\left\Vert \mathbf{a}_{\text{meas}, k} - \mathbf{b}_{\text{acc}} \right\Vert_2
 
 ---
 
-## 2. IMU reference frame and direction of gravitational acceleration
+## 2. Conventions
 
-* All acceleration vectors and rotations are expressed in a [right-handed reference frame](https://en.wikipedia.org/wiki/Right-hand_rule) ($`\mathbf{x} \times \mathbf{y} = \mathbf{z}`$).
+### 2.2 IMU reference frame
 
-* For an **upright IMU** (with its $`+z`$-axis pointing toward the zenith), the gravitational acceleration vector in the IMU sensor frame points upward:
+All acceleration vectors and rotations are expressed in a [right-handed reference frame](https://en.wikipedia.org/wiki/Right-hand_rule) ($`\mathbf{x} \times \mathbf{y} = \mathbf{z}`$).
+
+### 2.3 Direction of gravitational acceleration
+
+For an **upright IMU** (with its $`+z`$-axis pointing toward the zenith), the gravitational acceleration vector in the IMU sensor frame points upward:
 
   $`\mathbf{g}_{\text{IMU, upright}} = \begin{pmatrix} 0 \\ 0 \\ 1 \end{pmatrix}`$
 
@@ -53,6 +59,8 @@ Because $`\theta \in \left[-\frac{\pi}{2}, \frac{\pi}{2}\right]`$ gives $`\sin\t
 * $`\mathbf{v}_0 = (0, 0, 1)^T`$: Initial reference vector before rotation.
 * $`\mathbf{v}_1 = R_y(\theta)\mathbf{v}_0`$: Intermediate vector after pitch $`\theta`$ about $`+y`$.
 * $`\mathbf{p} = R_x(\phi)\mathbf{v}_1 = R_x(\phi)R_y(\theta)\mathbf{v}_0`$: Target unit vector after roll $`\phi`$ about $`+x`$.
+
+![Pitch and roll rotation on the unit sphere](../pictures/pitch_roll_example.png)
 
 ---
 

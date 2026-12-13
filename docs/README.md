@@ -56,7 +56,7 @@ Because $`\theta \in \left[-\frac{\pi}{2}, \frac{\pi}{2}\right]`$ gives $`\sin\t
 
 ---
 
-## 3. Forward and Inverse Pitch-Roll Kinematics
+## 3. Forward and inverse pitch-roll kinematics
 
 ### 3.1 Right-Handed Rotation Matrices
 
@@ -83,14 +83,14 @@ $$\mathbf{p} = R_x(\phi)\mathbf{v}_1 = \begin{pmatrix} \sin\theta \\ -\cos\theta
 
 1. **Pitch** ($`\theta \in \left[-\frac{\pi}{2}, \frac{\pi}{2}\right]`$):
 
-   $$`\theta = \arcsin(x)`$$
+   $$\theta = \arcsin(x)$$
 
 2. **Roll** ($`\phi \in [-\pi, \pi]`$):
 
-   $$`\phi = \begin{cases}
+   $$\phi = \begin{cases}
    0 & \text{if } |x| = 1 \quad (\theta = \pm\frac{\pi}{2}, \cos\theta = 0) \\
-   \operatorname{atan2}(-y, z) & \text{if } |x| < 1 \quad (\cos\theta > 0)
-   \end{cases}`$$
+   \mathrm{atan2}(-y, z) & \text{if } |x| < 1 \quad (\cos\theta > 0)
+   \end{cases}$$
 
    When $`|x| = 1`$, the vector lies on the $`\pm x`$ roll axis, so rotation about $`x`$ does not move it and $`\phi = 0`$.
 

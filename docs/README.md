@@ -87,10 +87,6 @@ $$\theta = \arcsin(x)$$
 
 * **Roll** ($`\phi \in [-\pi, \pi]`$):
 
-* $`\phi = 0`$ if $`|x| = 1`$ ($`\theta = \pm\frac{\pi}{2}, \cos\theta = 0`$)
-  
-* $`\phi = \mathrm{atan2}(-y, z)`$ if $`|x| < 1`$ ($`\cos\theta > 0`$)
-
 $$\phi = \begin{cases}
 0 & \text{if } |x| = 1 \quad (\theta = \pm\frac{\pi}{2}, \cos\theta = 0) \\
 \mathrm{atan2}(-y, z) & \text{if } |x| < 1 \quad (\cos\theta > 0)

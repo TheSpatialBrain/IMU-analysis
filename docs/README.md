@@ -29,7 +29,7 @@ $$\left\Vert \mathbf{a}_{\text{meas}, k} - \mathbf{b}_{\text{acc}} \right\Vert_2
 
 ## 2. Coordinate frame and rotation conventions
 
-* All acceleration vectors and rotations are expressed in a [**right-handed reference frame**](https://en.wikipedia.org/wiki/Right-hand_rule) ($`\mathbf{x} \times \mathbf{y} = \mathbf{z}`$).
+* All acceleration vectors and rotations are expressed in a [right-handed reference frame](https://en.wikipedia.org/wiki/Right-hand_rule){:target="_blank"} ($`\mathbf{x} \times \mathbf{y} = \mathbf{z}`$).
 
 * For an **upright IMU** (with its $`+z`$-axis pointing toward the zenith), the gravitational acceleration vector in the IMU sensor frame points upward:
 

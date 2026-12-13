@@ -41,7 +41,7 @@ All acceleration vectors and rotations are expressed in a [right-handed referenc
 
 ### 2.3 Direction of gravitational acceleration
 
-For an **upright IMU** (with its $`+z`$-axis pointing toward the zenith), the gravitational acceleration vector in the IMU sensor frame points upward:
+For an **upright IMU** (with its $`+z`$-axis pointing toward the zenith), the **gravitational acceleration vector in the IMU frame** ($`\mathbf{g}_\text{IMU}`$) points upward:
 
   $`\mathbf{g}_{\text{IMU, upright}} = \begin{pmatrix} 0 \\ 0 \\ 1 \end{pmatrix}`$
 
@@ -49,14 +49,16 @@ For an **upright IMU** (with its $`+z`$-axis pointing toward the zenith), the gr
 
 ## 3. Two-step rotation sequence
 
-Starting from the reference vector $`\mathbf{v}_0 = (0, 0, 1)^T`$, poses are parameterized by two sequential right-handed rotations:
+**Any given IMU orientation relative to gravity (tilt) is entirely described by a unique orientation of $`\mathbf{g}_\text{IMU}`$**, i.e., by a unique position on a sphere of radius $`1 g`$ (unit sphere). The principle of the calibration process is to visit $`K`$ tilt positions sequentially. Any tilt position $`\mathbf{g}_\text{IMU, k}`$ can be reached by rotating the IMU sequentially (pitch then roll) from the initial reference orientation $`\mathbf{g}_{\text{IMU, upright}} = (0, 0, 1)^T`$.
 
-1. **First (Pitch):** Rotation by $`\theta \in \left[-\frac{\pi}{2}, \frac{\pi}{2}\right]`$ about the $`+y`$-axis, $`R_y(\theta)`$.
-2. **Second (Roll):** Rotation by $`\phi \in [-\pi, \pi]`$ about the $`+x`$-axis, $`R_x(\phi)`$.
+Starting from this reference orientation, poses are parameterized by two sequential right-handed rotations:
+
+1. Pitch rotation by $`\theta \in \left[-\frac{\pi}{2}, \frac{\pi}{2}\right]`$ about the $`+y`$-axis, $`R_y(\theta)`$.
+2. Roll rotation by $`\phi \in [-\pi, \pi]`$ about the $`+x`$-axis, $`R_x(\phi)`$.
 
 Because $`\theta \in \left[-\frac{\pi}{2}, \frac{\pi}{2}\right]`$ gives $`\sin\theta \in [-1, 1]`$ and $`\cos\theta \ge 0`$, every point on the unit sphere is reachable. Key vectors along the trajectory are:
 
-* $`\mathbf{v}_0 = (0, 0, 1)^T`$: Initial reference vector before rotation.
+* $`\mathbf{v}_0 = `\mathbf{g}_{\text{IMU, upright}} = (0, 0, 1)^T`$: Initial reference vector before rotation.
 * $`\mathbf{v}_1 = R_y(\theta)\mathbf{v}_0`$: Intermediate vector after pitch $`\theta`$ about $`+y`$.
 * $`\mathbf{p} = R_x(\phi)\mathbf{v}_1 = R_x(\phi)R_y(\theta)\mathbf{v}_0`$: Target unit vector after roll $`\phi`$ about $`+x`$.
 

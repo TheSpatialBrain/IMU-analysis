@@ -60,7 +60,10 @@ Because $`\theta \in \left[-\frac{\pi}{2}, \frac{\pi}{2}\right]`$ gives $`\sin\t
 * $`\mathbf{v}_1 = R_y(\theta)\mathbf{v}_0`$: Intermediate vector after pitch $`\theta`$ about $`+y`$.
 * $`\mathbf{p} = R_x(\phi)\mathbf{v}_1 = R_x(\phi)R_y(\theta)\mathbf{v}_0`$: Target unit vector after roll $`\phi`$ about $`+x`$.
 
-![Pitch and roll rotation on the unit sphere](../pictures/pitch_roll_example.png)
+<figure align="center">
+  <img src="../pictures/pitch_roll_example.png" alt="Pitch and roll rotation on the unit sphere" width="400" />
+  <figcaption><em>Two-step pitch and roll rotation on the unit sphere; generated using <code>plot_sphere_rotations(c(0.5,0.5,0.5),plot=T)</code>.</em></figcaption>
+</figure>
 
 ---
 

@@ -87,8 +87,9 @@ $$\mathbf{p} = R_x(\phi)\mathbf{v}_1 = \begin{pmatrix} \sin\theta \\ -\cos\theta
 
 2. **Roll** ($`\phi \in [-\pi, \pi]`$):
 
-  * $`\phi = 0`$ if $`|x| = 1 (\theta = \pm\frac{\pi}{2}, \cos\theta = 0)`$
-  * $`\phi = \mathrm{atan2}(-y, z) & \text{if } |x| < 1 \quad (\cos\theta > 0)`$
+  * $`\phi = 0`$ if $`|x| = 1`$ ($`\theta = \pm\frac{\pi}{2}, \cos\theta = 0`$)
+  
+  * $`\phi = \mathrm{atan2}(-y, z)`$ if $`|x| < 1`$ ($`\cos\theta > 0`$)
 
    $$\phi = \begin{cases}
    0 & \text{if } |x| = 1 \quad (\theta = \pm\frac{\pi}{2}, \cos\theta = 0) \\

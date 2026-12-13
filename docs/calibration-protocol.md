@@ -8,25 +8,23 @@ Mathematical model, coordinate frame conventions, rotation kinematics, and targe
 
 ### 1.1 Gravity-Norm Equation
 
-In static conditions, an accelerometer only measures gravity, which corresponds to an acceleration vector with a norm of $1 g$. Changing the orientation of a 3-axis accelerometer alters how gravity is distributed across its axes, while the norm of measured acceleration remains $1 g$. Per-axis accelerometer biases (offsets) can be estimated across $K$ static calibration orientations by enforcing the gravity-norm constraint:
+In static conditions, an accelerometer only measures gravity, which corresponds to an acceleration vector with a norm of $`1 g`$. Changing the orientation of a 3-axis accelerometer alters how gravity is distributed across its axes, while the norm of measured acceleration remains $`1 g`$. Per-axis accelerometer biases (offsets) can be estimated across $`K`$ static calibration orientations by enforcing the gravity-norm constraint:
 
 $$\left\Vert \mathbf{a}_{\text{meas}, k} - \mathbf{b}_{\text{acc}} \right\Vert_2 \approx 1 \quad \text{for each static pose } k$$
 
-* $`\mathbf{a}_{\text{meas}, k} = (a_{x,k}, a_{y,k}, a_{z,k})^T`$: Mean raw 3-axis accelerometer reading in $g$-units during the $k$-th stationary hold. At rest ($\mathbf{a}_{\text{linear}} = \mathbf{0}$), a static additive-bias model gives:
+* $`\mathbf{a}_{\text{meas}, k} = (a_{x,k}, a_{y,k}, a_{z,k})^T`$: Mean raw 3-axis accelerometer reading in $`g`$-units during the $`k`$-th stationary hold. At rest ($`\mathbf{a}_{\text{linear}} = \mathbf{0}`$), a static additive-bias model gives:
 
-  $$\mathbf{a}_{\text{meas}, k} \approx \mathbf{g}_{\text{IMU}, k} + \mathbf{b}_{\text{acc}} + \boldsymbol{\epsilon}_k$$
+  $$`\mathbf{a}_{\text{meas}, k} \approx \mathbf{g}_{\text{IMU}, k} + \mathbf{b}_{\text{acc}} + \boldsymbol{\epsilon}_k`$$
 
-  where **$\mathbf{g}_{\text{IMU}, k}$** is the gravity vector in the IMU sensor frame at pose $k$, $\mathbf{b}_{\text{acc}} = (b_x, b_y, b_z)^T$ is the constant bias (offset) vector, and $\boldsymbol{\epsilon}_k$ is zero-mean sensor and averaging noise.
+  where $`\mathbf{g}_{\text{IMU}, k}`$ is the gravity vector in the IMU sensor frame at pose $`k`$, $`\mathbf{b}_{\text{acc}} = (b_x, b_y, b_z)^T`$ is the constant bias (offset) vector, and $`\boldsymbol{\epsilon}_k`$ is zero-mean sensor and averaging noise.
 
-* **$\mathbf{b}_{\text{acc}}$:** Constant 3-element accelerometer offset vector. Subtracting $\mathbf{b}_{\text{acc}}$ centers the sphere of static readings back on the origin $(0, 0, 0)$.
+* $`\mathbf{b}_{\text{acc}}`$: Constant 3-element accelerometer offset vector. Subtracting $`\mathbf{b}_{\text{acc}}`$ centers the sphere of static readings back on the origin $`(0, 0, 0)`$.
 
-* **$\left\Vert \cdot \right\Vert_2$:** Euclidean ($L_2$) norm:
+* $`\left\Vert \cdot \right\Vert_2`$: Euclidean ($`L_2`$) norm:
 
-  $$\left\Vert \mathbf{a}_{\text{meas}, k} - \mathbf{b}_{\text{acc}} \right\Vert_2 = \sqrt{(a_{x,k} - b_x)^2 + (a_{y,k} - b_y)^2 + (a_{z,k} - b_z)^2}$$
+  $$`\left\Vert \mathbf{a}_{\text{meas}, k} - \mathbf{b}_{\text{acc}} \right\Vert_2 = \sqrt{(a_{x,k} - b_x)^2 + (a_{y,k} - b_y)^2 + (a_{z,k} - b_z)^2}`$$
 
-* **$\approx 1$:** Stationary gravitational acceleration magnitude of $1\,g$. Because the constraint depends only on norm consistency across distinct orientations, exact pose knowledge is not required to fit $\mathbf{b}_{\text{acc}}$, provided the sensor remains stationary during each hold and poses span well-distributed directions across $(x, y, z)$.
-
----
+* $`\approx 1`$: Stationary gravitational acceleration magnitude of $`1 g`$. Because the constraint depends only on norm consistency across distinct orientations, exact pose knowledge is not required to fit $`\mathbf{b}_{\text{acc}}`$, provided the sensor remains stationary during each hold and poses span well-distributed directions across $`(x, y, z)`$.
 
 ## 2. Coordinate Frame and Rotation Conventions
 

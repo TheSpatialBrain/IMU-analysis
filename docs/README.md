@@ -92,6 +92,11 @@ $$\mathbf{p} = R_x(\phi)\mathbf{v}_1 = \begin{pmatrix} \sin\theta \\ -\cos\theta
    \mathrm{atan2}(-y, z) & \text{if } |x| < 1 \quad (\cos\theta > 0)
    \end{cases}$$
 
+   $$\phi = \begin{cases}
+   0 & \text{if } |x| = 1 \quad (\theta = \pm\frac{\pi}{2}, \cos\theta = 0) \\
+   \mathrm{atan2}(-y, z) & \text{if } |x| < 1 \quad (\cos\theta > 0)
+   \end{cases}$$
+
    When $`|x| = 1`$, the vector lies on the $`\pm x`$ roll axis, so rotation about $`x`$ does not move it and $`\phi = 0`$.
 
 ---

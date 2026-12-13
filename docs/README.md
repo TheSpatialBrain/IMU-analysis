@@ -87,6 +87,9 @@ $$\mathbf{p} = R_x(\phi)\mathbf{v}_1 = \begin{pmatrix} \sin\theta \\ -\cos\theta
 
 2. **Roll** ($`\phi \in [-\pi, \pi]`$):
 
+  * $`\phi = 0 & \text{if } |x| = 1 \quad (\theta = \pm\frac{\pi}{2}, \cos\theta = 0)`$
+  * $`\phi = \mathrm{atan2}(-y, z) & \text{if } |x| < 1 \quad (\cos\theta > 0)`$
+
    $$\phi = \begin{cases}
    0 & \text{if } |x| = 1 \quad (\theta = \pm\frac{\pi}{2}, \cos\theta = 0) \\
    \mathrm{atan2}(-y, z) & \text{if } |x| < 1 \quad (\cos\theta > 0)
@@ -105,8 +108,8 @@ $$\mathbf{p} = R_x(\phi)\mathbf{v}_1 = \begin{pmatrix} \sin\theta \\ -\cos\theta
 
 To distribute $`N`$ static calibration poses approximately uniformly over the unit sphere, index $`i \in \{0, 1, \dots, N - 1\}`$ with golden angle $`\gamma = \pi\left(3 - \sqrt{5}\right)`$:
 
-$$`z_i = 1 - \frac{2i}{N - 1}, \qquad r_{xy,i} = \sqrt{\max(0,\, 1 - z_i^2)}, \qquad \alpha_i = \gamma\,i`$$
+$$z_i = 1 - \frac{2i}{N - 1}, \qquad r_{xy,i} = \sqrt{\max(0,\, 1 - z_i^2)}, \qquad \alpha_i = \gamma\,i$$
 
-$$`(x_i, y_i, z_i) = \left(r_{xy,i}\cos\alpha_i,\; r_{xy,i}\sin\alpha_i,\; z_i\right)`$$
+$$(x_i, y_i, z_i) = \left(r_{xy,i}\cos\alpha_i,\; r_{xy,i}\sin\alpha_i,\; z_i\right)$$
 
 For $`N = 1`$, the single pose is $`(0, 0, 1)^T`$.

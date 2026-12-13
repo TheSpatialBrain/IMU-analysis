@@ -2,11 +2,7 @@
 
 Mathematical model, coordinate frame conventions, rotation kinematics, and target pose generation for calibrating a 3-axis accelerometer on a two-motor rig.
 
----
-
 ## 1. Gravity-Norm Constraint and Sensor Bias Model
-
-### 1.1 Gravity-Norm Equation
 
 In static conditions, an accelerometer only measures gravity, which corresponds to an acceleration vector with a norm of $`1 g`$. Changing the orientation of a 3-axis accelerometer alters how gravity is distributed across its axes, while the norm of measured acceleration remains $`1 g`$. Per-axis accelerometer biases (offsets) can be estimated across $`K`$ static calibration orientations by enforcing the **gravity-norm constraint**:
 
@@ -31,13 +27,11 @@ $$\left\Vert \mathbf{a}_{\text{meas}, k} - \mathbf{b}_{\text{acc}} \right\Vert_2
 
 ## 2. Coordinate Frame and Rotation Conventions
 
-### 2.1 Zenith Gravity Convention
+* All acceleration vectors and rotations are expressed in a **right-handed reference frame** ($`\mathbf{x} \times \mathbf{y} = \mathbf{z}`$).
 
-For an **upright IMU** (with its $+z$-axis pointing toward the zenith), the gravitational acceleration vector in the IMU sensor frame points upward:
+* For an **upright IMU** (with its $`+z`$-axis pointing toward the zenith), the gravitational acceleration vector in the IMU sensor frame points upward:
 
-$$\mathbf{g}_{\text{IMU, upright}} = \begin{pmatrix} 0 \\ 0 \\ 1 \end{pmatrix}$$
-
-In a world frame with $+z$ pointing toward the zenith, the reference upward gravity vector is $\mathbf{g}_{\text{world}} = (0, 0, 1)^T$, so at zero rotation ($\theta = 0$, $\phi = 0$) the IMU is upright and $\mathbf{g}_{\text{IMU}} = (0, 0, 1)^T$.
+  $`\mathbf{g}_{\text{IMU, upright}} = \begin{pmatrix} 0 \\ 0 \\ 1 \end{pmatrix}`$
 
 ### 2.2 Two-Step Rotation Sequence
 

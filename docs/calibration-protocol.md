@@ -12,7 +12,7 @@ In static conditions, an accelerometer only measures gravity, which corresponds 
 
 $$\left\Vert \mathbf{a}_{\text{meas}, k} - \mathbf{b}_{\text{acc}} \right\Vert_2 \approx 1 \quad \text{for each static pose } k$$
 
-* **$`\mathbf{a}_{\text{meas}, k} = (a_{x,k}, a_{y,k}, a_{z,k})^T`$**: Mean raw 3-axis accelerometer reading in $g$-units during the $k$-th stationary hold. At rest ($\mathbf{a}_{\text{linear}} = \mathbf{0}$), a static additive-bias model gives:
+* $`\mathbf{a}_{\text{meas}, k} = (a_{x,k}, a_{y,k}, a_{z,k})^T`$: Mean raw 3-axis accelerometer reading in $g$-units during the $k$-th stationary hold. At rest ($\mathbf{a}_{\text{linear}} = \mathbf{0}$), a static additive-bias model gives:
 
   $$\mathbf{a}_{\text{meas}, k} \approx \mathbf{g}_{\text{IMU}, k} + \mathbf{b}_{\text{acc}} + \boldsymbol{\epsilon}_k$$
 

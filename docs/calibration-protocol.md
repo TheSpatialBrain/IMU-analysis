@@ -8,7 +8,7 @@ Mathematical model, coordinate frame conventions, rotation kinematics, and targe
 
 ### 1.1 Gravity-Norm Equation
 
-In static conditions, an accelerometer only measures gravity, which corresponds to an acceleration vector with a norm of $`1 g`$. Changing the orientation of a 3-axis accelerometer alters how gravity is distributed across its axes, while the norm of measured acceleration remains $`1 g`$. Per-axis accelerometer biases (offsets) can be estimated across $`K`$ static calibration orientations by enforcing the gravity-norm constraint:
+In static conditions, an accelerometer only measures gravity, which corresponds to an acceleration vector with a norm of $`1 g`$. Changing the orientation of a 3-axis accelerometer alters how gravity is distributed across its axes, while the norm of measured acceleration remains $`1 g`$. Per-axis accelerometer biases (offsets) can be estimated across $`K`$ static calibration orientations by enforcing the **gravity-norm constraint**:
 
 $$\left\Vert \mathbf{a}_{\text{meas}, k} - \mathbf{b}_{\text{acc}} \right\Vert_2 \approx 1 \quad \text{for each static pose } k$$
 
@@ -20,9 +20,7 @@ $$\left\Vert \mathbf{a}_{\text{meas}, k} - \mathbf{b}_{\text{acc}} \right\Vert_2
 
 * $`\mathbf{b}_{\text{acc}}`$: Constant 3-element accelerometer offset vector. Subtracting $`\mathbf{b}_{\text{acc}}`$ centers the sphere of static readings back on the origin $`(0, 0, 0)`$.
 
-* $`\left\Vert \cdot \right\Vert_2`$: Euclidean ($`L_2`$) norm:
-
-  $$`\left\Vert \mathbf{a}_{\text{meas}, k} - \mathbf{b}_{\text{acc}} \right\Vert_2 = \sqrt{(a_{x,k} - b_x)^2 + (a_{y,k} - b_y)^2 + (a_{z,k} - b_z)^2}`$$
+* $`\left\Vert \cdot \right\Vert_2`$: Euclidean ($`L_2`$) norm $`\left\Vert \mathbf{a}_{\text{meas}, k} - \mathbf{b}_{\text{acc}} \right\Vert_2 = \sqrt{(a_{x,k} - b_x)^2 + (a_{y,k} - b_y)^2 + (a_{z,k} - b_z)^2}`$
 
 * $`\approx 1`$: Stationary gravitational acceleration magnitude of $`1 g`$. Because the constraint depends only on norm consistency across distinct orientations, exact pose knowledge is not required to fit $`\mathbf{b}_{\text{acc}}`$, provided the sensor remains stationary during each hold and poses span well-distributed directions across $`(x, y, z)`$.
 

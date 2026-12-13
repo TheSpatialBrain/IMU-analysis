@@ -4,9 +4,11 @@ Mathematical model, coordinate frame conventions, rotation kinematics, and targe
 
 ## 1. Gravity-Norm Constraint and Sensor Bias Model
 
-In static conditions, an accelerometer only measures gravity, which corresponds to an acceleration vector with a norm of $`1 g`$. Changing the orientation of a 3-axis accelerometer alters how gravity is distributed across its axes, while the norm of measured acceleration remains $`1 g`$. Per-axis accelerometer biases (offsets) can be estimated across $`K`$ static calibration orientations by enforcing the **gravity-norm constraint**:
+In **static conditions**, an accelerometer **only measures gravity**, which corresponds to an **acceleration vector with a norm of $`1 g`$**. Changing the orientation of a 3-axis accelerometer alters how gravity is distributed across its axes, while the norm of measured acceleration remains $`1 g`$. Per-axis accelerometer biases (offsets) can be estimated across $`K`$ static calibration orientations by enforcing the **gravity-norm constraint**:
 
 $$\left\Vert \mathbf{a}_{\text{meas}, k} - \mathbf{b}_{\text{acc}} \right\Vert_2 \approx 1 \quad \text{for each static pose } k$$
+
+**Term-by-term breakdown:**
 
 * $`\mathbf{a}_{\text{meas}, k} = (a_{x,k}, a_{y,k}, a_{z,k})^T`$: Mean raw 3-axis accelerometer reading in $`g`$-units during the $`k`$-th stationary hold. At rest ($`\mathbf{a}_{\text{linear}} = \mathbf{0}`$), a static additive-bias model gives:
 

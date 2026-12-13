@@ -58,7 +58,7 @@ Starting from this reference orientation, poses are parameterized by two sequent
 
 Because $`\theta \in \left[-\frac{\pi}{2}, \frac{\pi}{2}\right]`$ gives $`\sin\theta \in [-1, 1]`$ and $`\cos\theta \ge 0`$, every point on the unit sphere is reachable. Key vectors along the trajectory are:
 
-* $`\mathbf{v}_0 = `\mathbf{g}_{\text{IMU, upright}} = (0, 0, 1)^T`$: Initial reference vector before rotation.
+* $`\mathbf{v}_0 = \mathbf{g}_{\text{IMU, upright}} = (0, 0, 1)^T`$: Initial reference vector before rotation.
 * $`\mathbf{v}_1 = R_y(\theta)\mathbf{v}_0`$: Intermediate vector after pitch $`\theta`$ about $`+y`$.
 * $`\mathbf{p} = R_x(\phi)\mathbf{v}_1 = R_x(\phi)R_y(\theta)\mathbf{v}_0`$: Target unit vector after roll $`\phi`$ about $`+x`$.
 

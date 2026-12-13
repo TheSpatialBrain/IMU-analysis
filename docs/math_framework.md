@@ -1,6 +1,6 @@
 # Two-axis IMU calibration
 
-Mathematical model, coordinate frame conventions, rotation kinematics, and target pose generation for calibrating a 3-axis accelerometer on a two-motor rig.
+Mathematical framework, coordinate frame conventions, rotation kinematics, and target pose generation for calibrating a 3-axis accelerometer on a two-motor rig.
 
 ---
 
@@ -37,7 +37,7 @@ $$\left\Vert \mathbf{a}_{\text{meas}, k} - \mathbf{b}_{\text{acc}} \right\Vert_2
 
 ### 2.2 IMU reference frame
 
-All acceleration vectors and rotations are expressed in a [right-handed reference frame](https://en.wikipedia.org/wiki/Right-hand_rule) ($`\mathbf{x} \times \mathbf{y} = \mathbf{z}`$).
+All acceleration vectors and rotations are expressed in a [right-handed reference frame](https://en.wikipedia.org/wiki/Right-hand_rule) ($`\mathbf{x} \times \mathbf{y} = \mathbf{z}`$). By the right-hand rule, a positive rotation about any axis ($`+x`$, $`+y`$, or $`+z`$) corresponds to a **counter-clockwise** rotation when looking toward the origin along that positive axis.
 
 ### 2.3 Direction of gravitational acceleration
 
@@ -64,7 +64,7 @@ Because $`\theta \in \left[-\frac{\pi}{2}, \frac{\pi}{2}\right]`$ gives $`\sin\t
 
 <figure align="center">
   <img src="../pictures/pitch_roll_example.png" alt="Pitch and roll rotation on the unit sphere" width="400" />
-  <figcaption><em>Two-step pitch and roll rotation on the unit sphere; generated using <code>plot_sphere_rotations(c(0.5,0.5,0.5),plot=T)</code>.</em></figcaption>
+  <figcaption><em>Two-step pitch and roll rotation on the unit sphere; generated using <code>plot_pitch_roll_sequence(c(0.5,0.5,0.5),plot=T)</code>.</em></figcaption>
 </figure>
 
 ---

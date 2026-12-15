@@ -1,9 +1,8 @@
-from collections.abc import Sequence
 import math
+from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
-
 
 # Rotation matrices ----
 

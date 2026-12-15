@@ -4,23 +4,18 @@
 
 The goal is to drives a **two-motor rig** to orient an **inertial measurement unit (IMU)** across a sequence of static tilt poses so accelerometer offsets (and optionally axis stretch factors) can be estimated from stationary holds.
 
-For the full mathematical framework, see [`math_framework.md`](../../docs/math_framework.md), including:
+For the full mathematical framework, see [`math_framework.md`](../../docs/math_framework.md).
 
 ---
 
 ## 2. Generate a series of pitch-roll angle pairs
 
-Start by sourcing the functions in [`compute_rotation_sequence.R`](./R/compute_rotation_sequence.R):
-
-``` R
-source("path_to/IMU-calibration/analysis/r/R/compute_rotation_sequence.R")
-```
-
-Then generate a series of `n` target positions and corresponding pitch-roll angle pairs:
+Generate a series of `n` target positions and corresponding pitch-roll angle pairs:
 
 ``` R
 n <- 10  # Number of positions
-generate_pitch_roll_poses(n)
+poses <- generate_pitch_roll_poses(n)
+poses
 ```
 
 The result is a N x 7 matrix of target sphere coordinates and pitch-roll angles:
@@ -37,4 +32,18 @@ pose_7  -0.24475729  0.9104849 -0.3333333 -0.24726936 -1.9217462 -14.167491 -110
 pose_8  -0.38323471 -0.7378951 -0.5555556 -0.39329585  2.2161460 -22.534192  126.97581
 pose_9   0.59040041  0.2156133 -0.7777778  0.63155485 -2.8711664  36.185427 -164.50572
 pose_10  0.00000000  0.0000000 -1.0000000  0.00000000 -3.1415927   0.000000 -180.00000
+```
+
+Display targets on the unit sphere:
+
+``` R
+rgl::close3d()
+plot_fibonacci_sphere(n,show_labels = TRUE)
+```
+
+Inspect the pitch-roll rotation sequence for a given pose:
+
+``` R
+rgl::close3d()
+plot_pitch_roll_sequence(poses[4,c("x","y","z")])
 ```

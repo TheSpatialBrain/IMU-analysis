@@ -20,6 +20,12 @@ Thumbs.db
 .env
 .httr-oauth
 
+# renv local libraries, staging & caches (keep renv.lock, .Rprofile, renv/activate.R & renv/settings.json)
+renv/library/
+renv/staging/
+renv/python/
+renv/local/
+
 # R package build, check & vignettes
 *-Ex.R
 /*.tar.gz
@@ -69,3 +75,4 @@ src/*.dll
 *.mp4
 *.avi
 !data/example-runs/**
+.Rproj.user

@@ -1,0 +1,16 @@
+﻿"Symbol";"Value";"Unit";
+"SUPPLIER_NAME";"RS Components";"";
+"TraceParts.PartVersion";"1.1.5";"";
+"SUPPLIER";"RS PRO";"";
+"TraceParts.PartStatus";"Published";"";
+"TraceParts.PartNumber";"90-04032024-050501";"";
+"TraceParts.PartLanguage";"en";"";
+"DESIGN";"RS Pro Hybrid Stepper Motor 42mmx33mm 1.";"";
+"TraceParts.InstanceId";"90-04032024-0505012N3XX9WWY2MK673V115V3T3RA";"";
+"TraceParts.PartTitle";"RS Pro Hybrid Stepper Motor 42mmx33mm 1.";"";
+"url";"https://uk.rs-online.com/web/p/stepper-motors/1805279//?cm_mmc=aff-_-uk-_-traceparts-_-1805279";"";
+"REFERENCE";"1805279";"";
+"TRACEPARTS";"TRACEPARTS";"";
+"TraceParts.PartStatusId";"";"";
+"rs_stock_number";"1805279";"";
+"TraceParts.ClassPath";"RS_COMPONENTS:90-04032024-050501";"";

@@ -19,7 +19,7 @@ For gyroscopes, it is straightforward: offsets are the **mean values per axis du
 
 For accelerometers, it is a bit more complicated considering that they will always have non-zero values except if perfectly perpendicular to gravity. In this case, we have to use an **optimization process** which **minimizes** the following function:
 
-$$\sum_{i=1}^{n}\lvert 1-\sqrt { (\bar a_{x,i}-\alpha)² + (\bar a_{y,i}-\beta)² + (\bar a_{z,i}-\gamma)²} \rvert$$
+$$\sum_{i=1}^{n}\bigl| 1-\sqrt { (\bar a_{x,i}-\alpha)² + (\bar a_{y,i}-\beta)² + (\bar a_{z,i}-\gamma)²} \bigr|$$
 
 <img src="https://github.com/teamnbc/HomingTask/blob/main/Analysis/RHoming/documentation/imu/pics/optim_equation.png" width="600">
 

@@ -536,10 +536,6 @@ load_imu <- function(fname,
   
   if(verbose) cat("\n=== Final Formatting ===\n")
   
-  # Move synchronization column to the rightmost index position
-  # sync_col <- which(colnames(data)=='sync')
-  # data <- cbind(data[,-sync_col],'sync'=data[,sync_col])
-  
   # Return populated multivariate time-series object starting at t = 0
   invisible(ts(data=data,frequency=sf,start=0))
 }

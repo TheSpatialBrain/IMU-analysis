@@ -56,7 +56,7 @@ In MPTek's wireless IMU mini, the MPU-9250 is soldered on the bottom face of the
   <figcaption><em>Figure 2: MPU-9250 orientation in MPTek's wireless IMU.</em></figcaption>
 </figure>
 
-# 2.4 Rotation and axes inversion
+## 2.4 Rotation and axes inversion
 
 Given the orientation of the MPU-9250 in the wireless IMU (Fig. 3) and the placement of the IMU on the head implant (Fig. 4), the following transformations are necessary to obtain inertial signals in the head reference frame (RF):
 
@@ -66,3 +66,30 @@ Given the orientation of the MPU-9250 in the wireless IMU (Fig. 3) and the place
 
 ## 3. Loading IMU data
 
+### 3.1 Importance of metadata
+
+Including a **structured metadata header** directly inside each recording file is practical for reproducibility and prevents silent unit errors across sessions or hardware revisions. When acquisition settings—such as full-scale measurement ranges (`gain` / range settings for accelerometer, gyroscope, and magnetometer), ADC bit encodings, and sampling frequency—travel with the file, downstream processing can adapt automatically rather than relying on fragile hardcoded assumptions.
+
+In sensor pipelines, **gain** (or full-scale range setting, such as $\pm g$ for acceleration or $\pm \text{deg/s}$ for angular velocity) defines the **physical span** mapped across the available digital output codes:
+* **Dynamic range vs. resolution trade-off:** A wider gain/range accommodates fast movements or high-impact transients without clipping the ADC, whereas a narrower gain increases the physical resolution per digital count (LSB) for subtle movements or low-rate drift.
+* **Cross-session consistency:** Tracking gain per channel ensures measurements remain comparable even if recording configurations change between experiments or sensor boards.
+
+### 3.2 Scaling raw integer counts to physical units
+
+Before further processing, raw integer counts must be converted into physical units ($g$ for acceleration and $\text{deg/s}$ for angular velocity) using the configured full-scale gain/range and the ADC bit encoding resolution.
+
+Working in physical units makes every downstream step physically meaningful and independent of raw integer bit depth:
+* **Comparable thresholds and metrics:** Acceleration magnitudes, noise floors, and movement/immobility thresholds stay consistent across recordings with different range configurations.
+* **Clean downstream math:** Subsequent coordinate rotations, filtering, and offset estimation operate on actual physical quantities rather than unscaled counts.
+
+### 3.3 Frame continuity and gap interpolation
+
+Checking sample continuity and interpolating missing frames matters most for **wireless** or packetized acquisition systems where radio dropouts or buffer delays can drop samples. Even then, gap interpolation is **not critical when computing offsets**, where long-duration or stationary/baseline summaries are less sensitive to isolated missing samples than continuous time-domain filtering or strict sample-by-sample alignment.
+
+### 3.4 Reference frame remapping
+
+All 3D vectors need to be brought into a **common right-handed reference frame aligned with the head** so that axes have consistent anatomical meaning across channels and analyses.
+
+Because physical sensor mounting and axis conventions vary with the experimental setup and hardware assembly, it is essential to explicitly verify:
+1. **Sensor axis orientation:** Which way the physical sensor package sits relative to the subject's head and how its native axes are labeled.
+2. **System- and experiment-specific transformations:** The exact sequence of rotations and axis-remapping / sign-inversion steps required for that specific rig and mount—so all channels share a single, unambiguous right-handed head coordinate system.

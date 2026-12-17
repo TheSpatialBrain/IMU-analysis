@@ -34,5 +34,5 @@ The function `compute_offsets()` saves a `.pdf` file containing a graphical repo
 
 <figure align="center">
   <img src="../pictures/compute_offsets_graphical_output.png" alt="Graphical output of `compute_offsets()`." height="300" />
-  <figcaption><em>Figure 1: Graphical output of `compute_offsets()`.</em></figcaption>
+  <figcaption><em>Figure 1: Graphical output of compute_offsets(). Shaded areas correspond to detected periods of immobility.</em></figcaption>
 </figure>

@@ -10,14 +10,16 @@ Offset are computed using an IMU data file in which the sensor was placed in a s
 
 ## 1. Gyroscope offsets
 
-For gyroscopes, it is straightforward: offsets are the mean values per axis during periods of immobility (where an ideal gyroscope would output zero).
+For gyroscopes, it is straightforward: offsets are the **mean values per axis during periods of immobility** (where an ideal gyroscope would output zero).
 
 ## 2. Accelerometer offsets
 
 * For a full description of the calibration principle and underlying mathematical framework, see [`1_math_framework.md`](./1_math_framework.md).
 * For a full description of the two-motor calibration device and how the sequence of IMU poses is determined, see [rig description](../rig/README.md) and [`1_generating_angle_pairs.md`](../analysis/R/markdowns/1_generating_angle_pairs.md) 
 
-For accelerometers, it is a bit more complicated considering that they will always have non-zero values except if perfectly perpendicular to gravity. In this case, we have to use an optimization process which minimizes the following function:
+For accelerometers, it is a bit more complicated considering that they will always have non-zero values except if perfectly perpendicular to gravity. In this case, we have to use an **optimization process** which **minimizes** the following function:
+
+$$\sum_{i=1}^{n}\lvert 1-\sqrt { (\bar a_{x,i}-\alpha)² + (\bar a_{y,i}-\beta)² + (\bar a_{z,i}-\gamma)²} \rvert$$
 
 <img src="https://github.com/teamnbc/HomingTask/blob/main/Analysis/RHoming/documentation/imu/pics/optim_equation.png" width="600">
 

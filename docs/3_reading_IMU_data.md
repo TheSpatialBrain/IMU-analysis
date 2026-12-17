@@ -42,6 +42,7 @@ They contain a table with the following columns (using 1-based indexing):
   <figcaption><em>Figure 1: MPU-9250 axes orientation, as per its documentation.</em></figcaption>
 </figure>
 <br>
+<br>
 
 > [!NOTE]  
 > Note that the mag inversion matrix is not currently used, as magnetometer data are discarded.

@@ -1,6 +1,6 @@
 # Computing offsets
 
-The average offset value per axis is calculated for each immobility period in the **raw offset data file**. 
+Offset are computed using an IMU data file in which the sensor was placed in a series of static orientations. 
 
 > [!IMPORTANT]
 > Offsets are calculated for the original axis combination (= without axis inversion). This means that the offset of ax (resp. ay and az) applies to the original ax axis (resp. ay and az).
@@ -13,6 +13,9 @@ The average offset value per axis is calculated for each immobility period in th
 For gyroscopes, it is straightforward: offsets are the mean values per axis during periods of immobility (where an ideal gyroscope would output zero).
 
 ### Accelerometer offsets
+
+* For a full description of the calibration principle and underlying mathematical framework, see [`math_framework.md`](math_framework.md).
+* For a full description of the two-motor calibration device and how the sequence of IMU poses is determined, see [rig description](../rig/README.md) and [`generating_angle_pairs.md`](../analysis/R/markdowns/generating_angle_pairs.md) 
 
 For accelerometers, it is a bit more complicated considering that they will always have non-zero values except if perfectly perpendicular to gravity. In this case, we have to use an optimization process which minimizes the following function:
 

@@ -20,4 +20,4 @@ for pkg in REQUIRED_PACKAGES:
 if missing:
     raise SystemExit(f"Missing packages: {', '.join(missing)}. Run `uv sync` first.")
 
-print("Setup check passed.")
+print("Setup check passed.") 

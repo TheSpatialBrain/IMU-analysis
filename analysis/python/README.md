@@ -74,7 +74,25 @@ What `uv sync` does:
 
 ---
 
-## 4. Verify Your Setup (`check_setup.py`)
+## 4. Select the Virtual Environment Interpreter in Your IDE
+
+Open the **Python project folder** (the directory containing `.venv/`, `pyproject.toml`, and `uv.lock`) in your editor so project environments are discovered properly.
+
+### Positron
+
+1. Open the project folder via **File > Open Folder...**.
+2. Click the **Interpreter / Session selector** in the top-right corner of the Positron window (or open the Command Palette with `Ctrl+Shift+P` / `Cmd+Shift+P` and choose **Interpreter: Select Session**).
+3. Select the Python interpreter inside `.venv/` (`.venv/bin/python` on macOS/Linux or `.venv\Scripts\python.exe` on Windows).
+4. If `.venv/` does not appear immediately after running `uv sync`, open the Command Palette and run **Interpreter: Discover All Interpreters**, then select the `.venv` interpreter.
+
+### VS Code or Cursor
+
+1. Open the project folder via **File > Open Folder...**.
+2. Open the Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`), run **Python: Select Interpreter**, and choose the interpreter inside `.venv/` (`.venv/bin/python` on macOS/Linux or `.venv\Scripts\python.exe` on Windows).
+
+---
+
+## 5. Verify Your Setup (`check_setup.py`)
 
 Run the environment check script inside the `uv` environment:
 
@@ -89,7 +107,7 @@ Confirm that:
 
 ---
 
-## 5. Running Workshop Scripts and Using an Editor
+## 6. Running Workshop Scripts and Using an Editor
 
 ### From the Terminal
 
@@ -108,7 +126,7 @@ uv run python script_name.py
 
 ---
 
-## 6. Fallback Option (Without `uv`)
+## 7. Fallback Option (Without `uv`)
 
 If `uv` cannot be installed on a restricted workstation and a compatible Python version is already installed, use standard `venv` and `pip` with `requirements.txt` (if provided in the folder):
 
@@ -134,7 +152,7 @@ python check_setup.py
 
 ---
 
-## 7. Troubleshooting
+## 8. Troubleshooting
 
 * **`uv: command not found` (macOS/Linux) or `uv` is not recognized (Windows):** Open a brand-new terminal/PowerShell window after installing `uv`, or run `source ~/.bashrc` (or `source ~/.zshrc`) on Unix shells. Avoid running the installer with `sudo`.
 * **Wrong working directory (`pyproject.toml` not found):** Run `pwd` (macOS/Linux) or `Get-Location` (Windows PowerShell) and `cd` into the folder containing `pyproject.toml` and `uv.lock` before running `uv sync`.

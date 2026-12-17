@@ -15,7 +15,7 @@ Thumbs.db
 .RDataTmp
 .Ruserdata
 
-# R environment & auth tokens
+# Environment & auth tokens
 .Renviron
 .env
 .httr-oauth
@@ -43,7 +43,7 @@ rsconnect/
 *.knit.md
 *.utf8.md
 
-# Python & Jupyter artifacts
+# Python, uv & Jupyter artifacts (keep pyproject.toml, uv.lock, and .python-version)
 __pycache__/
 *.py[cod]
 *$py.class
@@ -51,6 +51,9 @@ __pycache__/
 .venv/
 venv/
 env/
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
 .ipynb_checkpoints/
 *.nbconvert.html
 
@@ -74,5 +77,6 @@ src/*.dll
 *.hdf5
 *.mp4
 *.avi
+!data/example-runs/
 !data/example-runs/**
 .Rproj.user

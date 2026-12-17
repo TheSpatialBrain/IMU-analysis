@@ -101,9 +101,19 @@ generate_welcome_msg <- function(msg_list) {
   cname <<- Sys.info()['nodename']  # Computer name
   osname <<- Sys.info()['sysname']  # OS
   
+  # Get list of required packages
+  library(utils)
+  requirements_txt <- paste(ppath,'requirements.txt',sep='/')
+  if(!file.exists(requirements_txt)) return('File requirements.txt not found!')
+  packages <- utils::read.table(requirements_txt,header=F)$V1
+  
+  # Load required packages silently
+  suppressMessages(library(easypackages))
+  suppressMessages(libraries(packages))
+  
   # Source R and CPP scripts
-  sourceall(paste(ppath,'scripts',sep='/'),ext='R')
-  sourceall(paste(ppath,'scripts',sep='/'),ext='cpp')
+  sourceall(paste(ppath,'R',sep='/'),ext='R')
+  sourceall(paste(ppath,'R',sep='/'),ext='cpp')
   
   # Register the documentation from man/
   suppressWarnings(devtools::load_all())

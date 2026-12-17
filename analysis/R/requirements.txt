@@ -1,0 +1,13 @@
+Rcpp
+signal
+xml2
+# Plots
+colorspace
+dygraphs
+htmltools
+# General use
+stringr
+# Base packages
+stats
+tools
+utils

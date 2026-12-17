@@ -248,7 +248,7 @@ def plot_fibonacci_sphere(
     n: int,
     show_sphere: bool = True,
     sphere_alpha: float = 0.12,
-    sphere_col: str = "grey80",
+    sphere_col: str = "#CCCCCC",
     point_col: str = "firebrick",
     point_size: float = 36.0,
     show_labels: bool = False,
@@ -294,6 +294,7 @@ def plot_fibonacci_sphere(
             ax.text(pt[0], pt[1], pt[2], f"pose_{i}", fontsize=8, color="0.25")
 
     _set_axes_equal_3d(ax)
+    ax.set_box_aspect((1.0, 1.0, 1.0))
     plt.tight_layout()
     plt.show()
 

@@ -110,31 +110,6 @@ def generate_pitch_roll_poses(n: int, tol: float = 1e-12) -> np.ndarray:
 
 # Camera view & 3D plotting (rgl equivalent via matplotlib) ----
 
-def view_matrix_from_pos(
-    pos: Sequence[float],
-    up_vec: Sequence[float] = (0.0, 0.0, 1.0),
-) -> np.ndarray:
-    """Construct a 4x4 camera view matrix looking from `pos` toward the origin (0, 0, 0)
-    using `up_vec` as the world up reference to orient screen right, up, and out axes.
-    """
-    pos_arr = np.asarray(pos, dtype=float)
-    up_arr = np.asarray(up_vec, dtype=float)
-
-    out_dir = pos_arr / np.linalg.norm(pos_arr)   # Points from origin (0,0,0) toward viewer
-    fwd_dir = -out_dir                             # Points from viewer toward origin (0,0,0)
-
-    right_raw = np.cross(fwd_dir, up_arr)
-    right_dir = right_raw / np.linalg.norm(right_raw)
-
-    up_dir = np.cross(right_dir, fwd_dir)
-
-    m = np.eye(4, dtype=float)
-    m[0, :3] = right_dir
-    m[1, :3] = up_dir
-    m[2, :3] = out_dir
-    return m
-
-
 def _set_axes_equal_3d(ax: Any) -> None:
     """Set equal aspect scaling across X, Y, and Z axes in a 3D matplotlib plot."""
     limits = np.array([ax.get_xlim3d(), ax.get_ylim3d(), ax.get_zlim3d()])
@@ -231,6 +206,7 @@ def plot_pitch_roll_sequence(
         ax.set_ylabel("Y")
         ax.set_zlabel("Z")
         _set_axes_equal_3d(ax)
+        ax.set_box_aspect((1.0, 1.0, 1.0))
         plt.tight_layout()
         plt.show()
 

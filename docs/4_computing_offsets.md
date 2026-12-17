@@ -21,9 +21,7 @@ For accelerometers, it is a bit more complicated considering that they will alwa
 
 $$\sum_{i=1}^{n}\bigl| 1-\sqrt { (\bar a_{x,i}-\alpha)² + (\bar a_{y,i}-\beta)² + (\bar a_{z,i}-\gamma)²} \bigr|$$
 
-<img src="https://github.com/teamnbc/HomingTask/blob/main/Analysis/RHoming/documentation/imu/pics/optim_equation.png" width="600">
-
-Where n is number of immobility periods and α, β and γ are the offsets for ax, ay and az respectively.
+where $`n`$ is number of immobility periods, $`a_{x,i}`$, $`a_{y,i}`$ and $`a_{z,i}`$ are the average values accelerometer axes over the $`i^{th}`$ immobility period, and $`\alpha`$, $`\beta`$ and $`\gamma`$ are the offsets for $`ax`$, $`ay`$ and $`az`$ respectively.
 
 The optimization procedure can also be performed with multiplicative parameters corresponding to the stretch of each axis (φ, θ and ψ in the equation below).
 

@@ -14,8 +14,8 @@ For gyroscopes, it is straightforward: offsets are the mean values per axis duri
 
 ## 2. Accelerometer offsets
 
-* For a full description of the calibration principle and underlying mathematical framework, see [`math_framework.md`](./math_framework.md).
-* For a full description of the two-motor calibration device and how the sequence of IMU poses is determined, see [rig description](../rig/README.md) and [`generating_angle_pairs.md`](../analysis/R/markdowns/generating_angle_pairs.md) 
+* For a full description of the calibration principle and underlying mathematical framework, see [`1_math_framework.md`](./1_math_framework.md).
+* For a full description of the two-motor calibration device and how the sequence of IMU poses is determined, see [rig description](../rig/README.md) and [`1_generating_angle_pairs.md`](../analysis/R/markdowns/1_generating_angle_pairs.md) 
 
 For accelerometers, it is a bit more complicated considering that they will always have non-zero values except if perfectly perpendicular to gravity. In this case, we have to use an optimization process which minimizes the following function:
 

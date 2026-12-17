@@ -1,6 +1,6 @@
 # Reading IMU data
 
-## IMU data structure
+## 1. IMU data structure
 
 In this repository, we are using an example data files generated using hardware from [MPTek](https://mptek.fr/).
 
@@ -33,9 +33,9 @@ They contain a table with the following columns (using 1-based indexing):
   - column 19: inbound sync
   - other columns are unused
 
-## Transformations to express inertial data in a right-hand reference frame
+## 2. Transformations to express inertial data in a right-hand reference frame
 
-### Sensor axes orientation
+### 2.1 Sensor axes orientation
 
 <figure align="center">
   <img src="../pictures/MPU9250_axes_orientation.jpg" alt="MPU-9250 axes orientation" width="600" />
@@ -47,7 +47,7 @@ They contain a table with the following columns (using 1-based indexing):
 > [!NOTE]  
 > Note that the mag inversion matrix is not currently used, as magnetometer data are discarded.
 
-### Sensor placement in wireless IMU
+### 2.3 Sensor placement in wireless IMU
 
 In MPTek's wireless IMU mini, the MPU-9250 is soldered on the bottom face of the lower PCB.
 
@@ -56,7 +56,7 @@ In MPTek's wireless IMU mini, the MPU-9250 is soldered on the bottom face of the
   <figcaption><em>Figure 2: MPU-9250 orientation in MPTek's wireless IMU.</em></figcaption>
 </figure>
 
-# Rotation and axes inversion
+# 2.4 Rotation and axes inversion
 
 Given the orientation of the MPU-9250 in the wireless IMU (Fig. 3) and the placement of the IMU on the head implant (Fig. 4), the following transformations are necessary to obtain inertial signals in the head reference frame (RF):
 
@@ -64,5 +64,5 @@ Given the orientation of the MPU-9250 in the wireless IMU (Fig. 3) and the place
   2. Express all signals (acc/gyr~~/mag~~) in an **intermediate RF** (Fig. 2), corresponding to the original acc/gyr RF rotated -45° about its z-axis (clockwise rotation with z axis pointing toward observer).
   3. Apply second inversion matrix (Fig. 2) to bring signals from the **intermediate RF** into the **head RF**.
 
-## Loading IMU data
+## 3. Loading IMU data
 

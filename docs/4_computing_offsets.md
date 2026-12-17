@@ -3,7 +3,7 @@
 Offset are computed using an IMU data file in which the sensor was placed in a series of static orientations. 
 
 > [!IMPORTANT]
-> Offsets are calculated for the original axis combination (= without axis inversion). This means that the offset of ax (resp. ay and az) applies to the original ax axis (resp. ay and az).
+> Offsets are calculated for the original axis combination (= without axis inversion). This means that the offset of $`ax`$ (resp. ay and az) applies to the original ax axis (resp. ay and az).
 
 > [!NOTE]  
 > Magnetometer offsets are currently not computed (magnetometer data are not exploited).

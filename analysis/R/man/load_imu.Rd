@@ -4,19 +4,7 @@
 \alias{load_imu}
 \title{Load, Preprocess, and Transform MPTek IMU Data}
 \usage{
-load_imu(
-  fname,
-  ra = 2,
-  rg = 1000,
-  sf = 300,
-  imm_th = 20,
-  ntrim = 0.05,
-  imm_dur = 0.1,
-  run_win = 2,
-  apply_filter = TRUE,
-  remap = TRUE,
-  verbose = TRUE
-)
+load_imu(fname, ra = 2, rg = 1000, sf = 300, remap = TRUE, verbose = TRUE)
 }
 \arguments{
 \item{fname}{Character string. Full file path to the raw IMU ASCII data file.}

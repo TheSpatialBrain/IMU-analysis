@@ -7,9 +7,35 @@ using namespace Rcpp;
 
 //--------------------------------------//
 // Utilities.cpp                        //
-// v0.3, Guillaume Dugué, July 01 2021.  //
+// v0.4, Guillaume Dugué, Dec 18 2026.  //
 //--------------------------------------//
 
+//' Find Contiguous Blocks in an Ascending Integer Vector
+//'
+//' Splits a strictly ascending integer vector into contiguous runs (blocks) of
+//' consecutive integers differing by 1.
+//'
+//' @param x An integer vector sorted in strictly ascending order (no duplicates
+//'   or decreases).
+//'
+//' @return A named list with two elements:
+//'   \describe{
+//'     \item{nblocks}{Integer scalar giving the number of contiguous blocks.}
+//'     \item{blocks}{List of integer vectors, each containing one contiguous
+//'       block.}
+//'   }
+//'
+//' @details
+//' Throws an error via `Rcpp::stop()` if any adjacent pair satisfies
+//' `x[i + 1] - x[i] < 1`. Input vectors of length 0 are not guarded against
+//' underflow in the current C++ loop (`x.size() - 1`).
+//'
+//' @examples
+//' \dontrun{
+//' findblocksCpp(c(1L, 2L, 3L, 6L, 7L))
+//' }
+//'
+//' @export
 // [[Rcpp::export]]
 List findblocksCpp(IntegerVector x)
 {

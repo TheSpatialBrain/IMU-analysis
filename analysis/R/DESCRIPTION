@@ -7,12 +7,15 @@ Authors@R:
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
+LinkingTo: Rcpp
 Imports:
     dplyr,
     ggplot2,
+    Rcpp,
     readr,
     signal
 Suggests:
     knitr,
     rmarkdown
+SystemRequirements: C++17
 Config/roxygen2/version: 8.1.2

@@ -554,12 +554,18 @@ load_imu <- function(fname,
 #'     \item Gyroscope: \code{gx}, \code{gy}, \code{gz}
 #'   }
 #'   Typically produced by \code{\link{load_imu}}.
+#' @param xcol Color specification for the X-axis channel (\code{ax}, \code{gx}).
+#'   Defaults to \code{"#ff7f0e"}.
+#' @param ycol Color specification for the Y-axis channel (\code{ay}, \code{gy}).
+#'   Defaults to \code{"#2ca02c"}.
+#' @param zcol Color specification for the Z-axis channel (\code{az}, \code{gz}).
+#'   Defaults to \code{"#1f77b4"}.
 #' @param title Optional character string. Title displayed above the acceleration
 #'   panel. If \code{NULL}, no title is shown.
 #'
 #' @details
 #' The function relies on \pkg{dygraphs} to render synchronized two-panel
-#' plots (\code{group = 'imudata'}):
+#' plots (\code{group = "imudata"}):
 #' \itemize{
 #'   \item \strong{Acceleration panel}: raw accelerations (\code{ax}, \code{ay},
 #'         \code{az}) plotted in \code{g} with symmetric limits scaled to
@@ -571,16 +577,17 @@ load_imu <- function(fname,
 #' }
 #'
 #' Panel dimensions are scaled from the current graphics device size in pixels
-#' (\code{grDevices::dev.size("px")}), and a custom CSS file
-#' (\code{legend.css}) is applied to the acceleration dygraph.
+#' (\code{grDevices::dev.size("px")}). When present, the custom stylesheet
+#' \code{inst/css/legend.css} (resolved via \code{system.file()} with a
+#' source-tree fallback) is applied to the acceleration dygraph.
 #'
 #' @return A browsable \code{htmltools::tagList} containing the two
 #'   \code{dygraphs} widgets, rendered in an interactive viewer or browser.
 #'
 #' @note
-#' The function depends on global variables \code{xcol}, \code{ycol}, and
-#' \code{zcol} (axis colors) and \code{ppath} (base path containing
-#' \code{R/legend.css}).
+#' Axis colors are now passed explicitly via \code{xcol}, \code{ycol}, and
+#' \code{zcol} rather than read from global variables, and the stylesheet is
+#' resolved from the installed package rather than a \code{ppath} global.
 #'
 #' @seealso
 #' \code{\link{plot_imu_from_data}} for static plots,
@@ -591,12 +598,21 @@ load_imu <- function(fname,
 #' imu_file <- "~/path/to/imu_data.txt"
 #' imu_data <- load_imu(imu_file)
 #'
-#' # Interactive plot
+#' # Interactive plot with default axis colors
 #' plot_imu_dg(imu_data, title = "IMU Trial")
+#'
+#' # Custom axis colors
+#' plot_imu_dg(imu_data, xcol = "#d62728", ycol = "#2ca02c", zcol = "#1f77b4")
 #' }
 #'
 #' @export
-plot_imu_dg <- function(data,title=NULL) {
+plot_imu_dg <- function(data,
+                        xcol="#ff7f0e",
+                        ycol="#2ca02c",
+                        zcol="#1f77b4",
+                        title=NULL) {
+  
+  cols <- c(xcol,ycol,zcol)
   
   # Character vectors to simplify data handling
   a <- c('ax','ay','az')
@@ -612,30 +628,44 @@ plot_imu_dg <- function(data,title=NULL) {
   hght <- current_size[2]
   
   # css file for dygraph rendering
-  cssfile <- paste(ppath,'R','legend.css',sep='/')
+  cssfile <- system.file("css", "legend.css", package = "imuCalibration")
+  if (!nzchar(cssfile) && file.exists(file.path("inst", "css", "legend.css"))) {
+    cssfile <- file.path("inst", "css", "legend.css")
+  }
   
   # Data frame for acceleration data
   acc_df <- cbind.data.frame('time'=time(data),data[,a])
   
   # dygraph object for acceleration
-  acc_graph <- dygraphs::dygraph(acc_df,
-                                 width=wdth-15,height=hght/2-30,group='imudata',
-                                 main=ifelse(is.null(title),'',title)) %>%
-    dyOptions(strokeWidth=1,colors=c(xcol,ycol,zcol),drawXAxis=F) %>%
-    dyAxis('x',drawGrid=F) %>%
-    dyAxis('y',drawGrid=T,valueRange=c(-a_max,a_max),label='Acceleration (g)') %>%
-    dyCSS(css=cssfile)
+  acc_graph <- dygraphs::dygraph(
+    acc_df,
+    width = wdth - 15,
+    height = hght / 2 - 30,
+    group = "imudata",
+    main = if (is.null(title)) "" else title
+  ) |>
+    dygraphs::dyOptions(strokeWidth = 1, colors = cols, drawXAxis = FALSE) |>
+    dygraphs::dyAxis("x", drawGrid = FALSE) |>
+    dygraphs::dyAxis("y", drawGrid = TRUE, valueRange = c(-a_max, a_max), label = "Acceleration (g)")
+  
+  if (nzchar(cssfile)) {
+    acc_graph <- dygraphs::dyCSS(acc_graph, css = cssfile)
+  }
   
   # Data frame for gyroscopes
   gyr_df <- cbind.data.frame('time'=time(data),data[,c(g)])
   
   # dygraph object for gyroscopes
-  gyr_graph <- dygraphs::dygraph(gyr_df,
-                                 width=wdth-15,height=hght/2-30,group='imudata') %>%
-    dyOptions(strokeWidth=1,colors=c(xcol,ycol,zcol),drawXAxis=F) %>%
-    dyAxis('x',drawGrid=T,label="Time (s)") %>%
-    dyAxis('y',drawGrid=T,valueRange=c(-g_max,g_max),label='Angular velocity (deg/s)') %>%
-    dyRangeSelector(height=25,strokeColor='teel')
+  gyr_graph <- dygraphs::dygraph(
+    gyr_df,
+    width = wdth - 15,
+    height = hght / 2 - 30,
+    group = "imudata"
+  ) |>
+    dygraphs::dyOptions(strokeWidth = 1, colors = cols, drawXAxis = FALSE) |>
+    dygraphs::dyAxis("x", drawGrid = TRUE, label = "Time (s)") |>
+    dygraphs::dyAxis("y", drawGrid = TRUE, valueRange = c(-g_max, g_max), label = "Angular velocity (deg/s)") |>
+    dygraphs::dyRangeSelector(height = 25, strokeColor = "teal")
   
   # dygraph plot
   htmltools::browsable(htmltools::tagList(list(acc_graph,gyr_graph)))

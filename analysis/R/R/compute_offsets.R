@@ -1,3 +1,12 @@
+#' @keywords internal
+"_PACKAGE"
+
+## usethis namespace: start
+#' @useDynLib imuCalibration, .registration = TRUE
+#' @importFrom Rcpp sourceCpp
+## usethis namespace: end
+NULL
+
 #' Compute IMU Offsets from Immobility Periods
 #'
 #' This function estimates accelerometer and gyroscope offsets from an IMU 

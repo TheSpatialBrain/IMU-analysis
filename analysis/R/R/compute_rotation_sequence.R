@@ -1,6 +1,3 @@
-library(rgl)
-
-
 # Rotation matrices ----
 
 # Construct a 3x3 right-handed pitch rotation matrix R_y(theta) about the +Y axis.
@@ -56,6 +53,7 @@ format_p <- function(p, tol=1e-12) {
 
 # Compute pitch (theta about +Y) and roll (phi about +X) angles in radians
 # for a normalized 3D target vector `p`, setting `phi = 0` near the +/-X poles.
+#' @export
 angles_from_target <- function(p, tol = 1e-12) {
   
   p <- format_p(p)
@@ -78,6 +76,7 @@ angles_from_target <- function(p, tol = 1e-12) {
 
 # Generate N approximately evenly-distributed points on the unit sphere
 # using a Fibonacci spiral lattice
+#' @export
 fibonacci_sphere <- function(n) {
   if (!is.numeric(n) || length(n) != 1 || n < 1) {
     stop("`n` must be a positive integer.")
@@ -110,6 +109,7 @@ fibonacci_sphere <- function(n) {
 # for N evenly distributed poses on the unit sphere.
 # Columns: x, y, z (target unit vector), theta_rad, phi_rad (radians),
 #          theta_deg, phi_deg (degrees).
+#' @export
 generate_pitch_roll_poses <- function(n, tol = 1e-12) {
   targets <- fibonacci_sphere(n)
   
@@ -168,6 +168,7 @@ view_matrix_from_pos <- function(pos, up_vec = c(0, 0, 1)) {
 #   clear_scene - Logical; whether to open a fresh `rgl` device with a white background.
 #   view_pos    - Numeric vector of length 3 defining the camera viewpoint direction
 #                 (defaults to c(-0.5, -0.5, 0.5)) passed to `view_matrix_from_pos()`.
+#' @export
 plot_pitch_roll_sequence <- function(target,
                                      tol=1e-12,
                                      plot = TRUE,
@@ -202,15 +203,15 @@ plot_pitch_roll_sequence <- function(target,
     
     # Open a new `rgl` graphics window with a clean white background when requested
     if (clear_scene) {
-      open3d()
-      bg3d("white")
+      rgl::open3d()
+      rgl::bg3d("white")
     }
     
     # Draw a semi-transparent unit sphere centered at the origin to provide spatial context
-    spheres3d(0, 0, 0, radius = 1, color = "#D9E2EC", alpha = 0.25, lit = TRUE)
+    rgl::spheres3d(0, 0, 0, radius = 1, color = "#D9E2EC", alpha = 0.25, lit = TRUE)
     
     # Overlay a slightly larger wireframe sphere to accentuate curvature and 3D depth
-    spheres3d(0, 0, 0, radius = 1.001, color = "#BCCCDC", front = "lines", back = "lines", alpha = 0.35)
+    rgl::spheres3d(0, 0, 0, radius = 1.001, color = "#BCCCDC", front = "lines", back = "lines", alpha = 0.35)
     
     # Draw signed coordinate axes and axis labels outside the unit sphere
     
@@ -218,16 +219,16 @@ plot_pitch_roll_sequence <- function(target,
     axis_len <- 1.35
     
     # Draw +X / -X axis segment in red
-    segments3d(rbind(c(-axis_len, 0, 0), c(axis_len, 0, 0)), col = "#D64545", lwd = 1.5)
+    rgl::segments3d(rbind(c(-axis_len, 0, 0), c(axis_len, 0, 0)), col = "#D64545", lwd = 1.5)
     
     # Draw +Y / -Y axis segment in green
-    segments3d(rbind(c(0, -axis_len, 0), c(0, axis_len, 0)), col = "#2F9E44", lwd = 1.5)
+    rgl::segments3d(rbind(c(0, -axis_len, 0), c(0, axis_len, 0)), col = "#2F9E44", lwd = 1.5)
     
     # Draw +Z / -Z axis segment in blue
-    segments3d(rbind(c(0, 0, -axis_len), c(0, 0, axis_len)), col = "#1971C2", lwd = 1.5)
+    rgl::segments3d(rbind(c(0, 0, -axis_len), c(0, 0, axis_len)), col = "#1971C2", lwd = 1.5)
     
     # Place bold axis labels slightly beyond the positive tip of each axis
-    text3d(
+    rgl::text3d(
       x = c(axis_len + 0.08, 0, 0),
       y = c(0, axis_len + 0.08, 0),
       z = c(0, 0, axis_len + 0.08),
@@ -237,19 +238,19 @@ plot_pitch_roll_sequence <- function(target,
     )
     
     # Draw the first rotation trajectory (pitch about Y, v0 -> v1) as a thick orange curve
-    lines3d(pitch_arc, col = "#E67700", lwd = 4)
+    rgl::lines3d(pitch_arc, col = "#E67700", lwd = 4)
     
     # Draw the second rotation trajectory (roll about X, v1 -> p) as a thick purple curve
-    lines3d(roll_arc,  col = "#7048E8", lwd = 4)
+    rgl::lines3d(roll_arc,  col = "#7048E8", lwd = 4)
     
     # Stack the three key waypoints (start, post-pitch intermediate, final target) as rows
     pts <- rbind(v0, v1, p)
     
     # Render spheres marking v0 (blue), v1 (orange), and p (red)
-    spheres3d(pts, radius = 0.032, col = c("#1971C2", "#E67700", "#C92A2A"))
+    rgl::spheres3d(pts, radius = 0.032, col = c("#1971C2", "#E67700", "#C92A2A"))
     
     # Place radial offset text annotations for each waypoint, showing angles in degrees
-    text3d(
+    rgl::text3d(
       pts * 1.12,
       texts = c(
         "Start (0,0,1)",
@@ -264,7 +265,7 @@ plot_pitch_roll_sequence <- function(target,
     cam_matrix <- view_matrix_from_pos(view_pos, up_vec = c(0, 0, 1))
     
     # Apply the custom view matrix, field of view (30 deg), and zoom level (0.85)
-    view3d(userMatrix = cam_matrix, fov = 30, zoom = 0.85)
+    rgl::view3d(userMatrix = cam_matrix, fov = 30, zoom = 0.85)
   }
   
   # Return geometric and angular details invisibly for programmatic inspection
@@ -279,6 +280,7 @@ plot_pitch_roll_sequence <- function(target,
 }
 
 # Plot N target points generated by fibonacci_sphere(n) on the unit sphere using rgl.
+#' @export
 plot_fibonacci_sphere <- function(n,
                                   show_sphere = TRUE,
                                   sphere_alpha = 0.12,

@@ -1,3 +1,179 @@
+#' Synchronize Package Metadata, Rcpp Attributes, Documentation, and Build
+#'
+#' Updates `DESCRIPTION` dependencies from source usage, ensures `Rcpp` is
+#' registered under both `LinkingTo` and `Imports`, regenerates `Rcpp` exports
+#' and `roxygen2` documentation, reinstalls the package from the local source
+#' tree, and optionally snapshots the `renv` lockfile when `DESCRIPTION`
+#' changes.
+#'
+#' @param snapshot Logical scalar. If `TRUE` and `DESCRIPTION` changed during
+#'   synchronization, calls [renv::snapshot()] to record the updated
+#'   environment. Defaults to `FALSE`.
+#'
+#' @return Invisibly returns `NULL` after running the synchronization and
+#'   installation steps.
+#'
+#' @details
+#' Intended for interactive maintainer workflows in the package root
+#' (`analysis/R`), not for runtime calls inside package functions. Note that
+#' `attachment::att_amend_desc()`, `desc::desc_set_dep()`, `Rcpp::compileAttributes()`,
+#' `devtools::document()`, and `renv::snapshot()` are called via `::` rather
+#' than declared in `Imports` so runtime package installation stays lean.
+#'
+#' @examples
+#' \dontrun{
+#' sync_project()
+#' sync_project(snapshot = TRUE)
+#' }
+#'
+#' @export
+sync_project <- function(snapshot = FALSE) {
+  before_desc <- paste(readLines("DESCRIPTION", warn = FALSE), collapse = "\n")
+  attachment::att_amend_desc()
+  desc::desc_set_dep("Rcpp", type = "LinkingTo", file = ".")
+  desc::desc_set_dep("Rcpp", type = "Imports", file = ".")
+  after_desc <- paste(readLines("DESCRIPTION", warn = FALSE), collapse = "\n")
+  
+  Rcpp::compileAttributes()
+  devtools::document()
+  devtools::install(build = FALSE, upgrade = FALSE)
+  
+  if (snapshot && !identical(before_desc, after_desc)) {
+    renv::snapshot()
+  }
+}
+
+#' Synchronize Package Metadata, Rcpp Attributes, Documentation, and Build
+#'
+#' Updates `DESCRIPTION` dependencies from source usage while keeping
+#' maintainer/workflow packages out of `Imports`, preserving optional packages
+#' such as `rgl` in `Suggests`, ensuring `Rcpp` is registered under both
+#' `LinkingTo` and `Imports`, regenerating `Rcpp` exports and `roxygen2`
+#' documentation, unloading any active `imuCalibration` namespace before
+#' reinstalling from the local source tree without `pak` dependency checks,
+#' and optionally snapshotting an explicit `renv` lockfile when `DESCRIPTION`
+#' changes.
+#'
+#' @param snapshot Logical scalar. If `TRUE` and `DESCRIPTION` changed during
+#'   synchronization, calls [renv::snapshot()] with `type = "explicit"` and
+#'   `prompt = FALSE` to record the updated environment. Defaults to `FALSE`.
+#'
+#' @return Invisibly returns `NULL` after running the synchronization and
+#'   installation steps.
+#'
+#' @details
+#' Intended for interactive maintainer workflows in the package root
+#' (`analysis/R`), not for runtime calls inside package functions. Maintainer
+#' helpers (`attachment`, `desc`, `devtools`, `renv`) are ignored during
+#' `attachment::att_amend_desc()` and removed from `Imports` so runtime
+#' installation on fresh machines stays lean, while `rgl` is kept in
+#' `Suggests`. `devtools::install()` is called with `dependencies = FALSE` to
+#' avoid `pak` system-package prompts during local rebuilds.
+#'
+#' @seealso [attachment::att_amend_desc()], [Rcpp::compileAttributes()],
+#'   [devtools::document()], [devtools::install()], [renv::snapshot()]
+#'
+#' @examples
+#' \dontrun{
+#' sync_project()
+#' sync_project(snapshot = TRUE)
+#' }
+#'
+#' @export
+sync_project_new <- function(snapshot = FALSE) {
+  dev_pkgs <- c("attachment", "desc", "devtools", "renv")
+  optional_pkgs <- c("rgl")
+  
+  before_desc <- paste(readLines("DESCRIPTION", warn = FALSE), collapse = "\n")
+  
+  attachment::att_amend_desc(
+    pkg_ignore = dev_pkgs,
+    extra.suggests = optional_pkgs,
+    update.config = TRUE
+  )
+  
+  # Ensure dev/optional packages are not left in Imports if previously added
+  d <- desc::description$new("DESCRIPTION")
+  for (pkg in c(dev_pkgs, optional_pkgs)) {
+    d$del_dep(pkg, type = "Imports")
+  }
+  d$set_dep("Rcpp", type = "LinkingTo")
+  d$set_dep("Rcpp", type = "Imports")
+  for (pkg in optional_pkgs) {
+    d$set_dep(pkg, type = "Suggests")
+  }
+  d$write("DESCRIPTION")
+  
+  after_desc <- paste(readLines("DESCRIPTION", warn = FALSE), collapse = "\n")
+  
+  Rcpp::compileAttributes()
+  devtools::document()
+  
+  if ("package:imuCalibration" %in% search()) {
+    try(detach("package:imuCalibration", unload = TRUE, character.only = TRUE), silent = TRUE)
+  }
+  if (isNamespaceLoaded("imuCalibration")) {
+    try(unloadNamespace("imuCalibration"), silent = TRUE)
+  }
+  
+  devtools::install(build = FALSE, upgrade = FALSE, dependencies = FALSE)
+  
+  if (snapshot && !identical(before_desc, after_desc)) {
+    renv::snapshot(type = "explicit", prompt = FALSE)
+  }
+  
+  invisible(NULL)
+}
+
+#' Print a framed welcome banner on project load
+#'
+#' @param msg_list Optional character vector or list of extra lines to append
+#'   to the default welcome banner.
+#' @param path Optional project path to include in the banner.
+#' @param host Optional host name override (defaults to `nodename`).
+#' @param os Optional OS name override (defaults to `sysname`).
+#'
+#' @return Invisibly returns the formatted character lines.
+#' @export
+generate_welcome_msg <- function(msg_list = NULL,
+                                 path = NULL,
+                                 host = Sys.info()[["nodename"]],
+                                 os = Sys.info()[["sysname"]]) {
+  default_lines <- c(
+    "Project name: IMU-calibration",
+    paste0("Welcome at ", format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z"), " on ", host),
+    if (!is.null(os) && nzchar(os)) paste0("OS: ", os),
+    if (!is.null(path) && nzchar(path)) paste0("Path: ", path)
+  )
+  
+  extra_lines <- if (!is.null(msg_list) && length(msg_list) > 0L) {
+    as.character(unlist(msg_list, use.names = FALSE))
+  } else {
+    character(0)
+  }
+  
+  lines <- c(default_lines, extra_lines)
+  lines <- lines[!is.na(lines) & nzchar(lines)]
+  
+  # Split any embedded newlines so box width stays aligned
+  lines <- unlist(strsplit(lines, "\n", fixed = TRUE), use.names = FALSE)
+  
+  width <- max(nchar(lines, type = "width"), 0L)
+  border <- paste(rep("#", width + 4L), collapse = "")
+  body <- vapply(
+    lines,
+    function(line) {
+      pad <- width - nchar(line, type = "width")
+      paste0("# ", line, strrep(" ", max(pad, 0L)), " #")
+    },
+    character(1)
+  )
+  
+  banner <- c(border, body, border)
+  cat(paste(banner, collapse = "\n"), "\n", sep = "")
+  invisible(banner)
+}
+
 #' Read Header Lines Between Start and End Delimiters
 #'
 #' Scans a text or data file line by line (after trimming leading and trailing

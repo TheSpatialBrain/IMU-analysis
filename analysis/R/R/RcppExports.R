@@ -28,58 +28,58 @@
 #'
 #' @export
 findblocksCpp <- function(x) {
-    .Call('_imuCalibration_findblocksCpp', PACKAGE = 'imuCalibration', x)
+    .Call(`_imuCalibration_findblocksCpp`, x)
 }
 
 convolveCpp <- function(a, b) {
-    .Call('_imuCalibration_convolveCpp', PACKAGE = 'imuCalibration', a, b)
+    .Call(`_imuCalibration_convolveCpp`, a, b)
 }
 
 recurtimeCpp <- function(spike1, spike2) {
-    .Call('_imuCalibration_recurtimeCpp', PACKAGE = 'imuCalibration', spike1, spike2)
+    .Call(`_imuCalibration_recurtimeCpp`, spike1, spike2)
 }
 
 ampvstimeCpp <- function(st, sa, tv) {
-    .Call('_imuCalibration_ampvstimeCpp', PACKAGE = 'imuCalibration', st, sa, tv)
+    .Call(`_imuCalibration_ampvstimeCpp`, st, sa, tv)
 }
 
 crosscorrCpp <- function(spike1, spike2, window, binsize) {
-    .Call('_imuCalibration_crosscorrCpp', PACKAGE = 'imuCalibration', spike1, spike2, window, binsize)
+    .Call(`_imuCalibration_crosscorrCpp`, spike1, spike2, window, binsize)
 }
 
 CtaCpp <- function(t, b, window, m, s2, w) {
-    .Call('_imuCalibration_CtaCpp', PACKAGE = 'imuCalibration', t, b, window, m, s2, w)
+    .Call(`_imuCalibration_CtaCpp`, t, b, window, m, s2, w)
 }
 
 mCtaCpp <- function(t, level, b, window, m, s2, w) {
-    .Call('_imuCalibration_mCtaCpp', PACKAGE = 'imuCalibration', t, level, b, window, m, s2, w)
+    .Call(`_imuCalibration_mCtaCpp`, t, level, b, window, m, s2, w)
 }
 
 pitch_roll_Cpp <- function(G) {
-    .Call('_imuCalibration_pitch_roll_Cpp', PACKAGE = 'imuCalibration', G)
+    .Call(`_imuCalibration_pitch_roll_Cpp`, G)
 }
 
 tilt_angles_Cpp <- function(G, rad) {
-    .Call('_imuCalibration_tilt_angles_Cpp', PACKAGE = 'imuCalibration', G, rad)
+    .Call(`_imuCalibration_tilt_angles_Cpp`, G, rad)
 }
 
 convolve_2d_tricks_Cpp <- function(sample, kernel) {
-    .Call('_imuCalibration_convolve_2d_tricks_Cpp', PACKAGE = 'imuCalibration', sample, kernel)
+    .Call(`_imuCalibration_convolve_2d_tricks_Cpp`, sample, kernel)
 }
 
 comb_Cpp <- function(N, K) {
-    invisible(.Call('_imuCalibration_comb_Cpp', PACKAGE = 'imuCalibration', N, K))
+    invisible(.Call(`_imuCalibration_comb_Cpp`, N, K))
 }
 
 matrix_subset_col_Cpp <- function(x, y) {
-    .Call('_imuCalibration_matrix_subset_col_Cpp', PACKAGE = 'imuCalibration', x, y)
+    .Call(`_imuCalibration_matrix_subset_col_Cpp`, x, y)
 }
 
 matrix_subset_row_Cpp <- function(x, y) {
-    .Call('_imuCalibration_matrix_subset_row_Cpp', PACKAGE = 'imuCalibration', x, y)
+    .Call(`_imuCalibration_matrix_subset_row_Cpp`, x, y)
 }
 
 leakCpp <- function(x, rho) {
-    .Call('_imuCalibration_leakCpp', PACKAGE = 'imuCalibration', x, rho)
+    .Call(`_imuCalibration_leakCpp`, x, rho)
 }
 

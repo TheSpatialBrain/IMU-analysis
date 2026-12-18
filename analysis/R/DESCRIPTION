@@ -1,21 +1,23 @@
 Package: imuCalibration
 Title: IMU Calibration Utilities
 Version: 0.1.0
-Description: R scripts and analysis pipelines for IMU calibration.
 Authors@R: 
     person("Guillaume", "Dugué", , "guillaume.dugue@cnrs.fr", role = c("aut", "cre"))
+Description: R scripts and analysis pipelines for IMU calibration.
 License: MIT + file LICENSE
+Imports:
+    dygraphs,
+    grDevices,
+    htmltools,
+    Rcpp,
+    stats,
+    stringr,
+    utils
+LinkingTo: 
+    Rcpp
+Config/roxygen2/version: 8.1.2
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-LinkingTo: Rcpp
-Imports:
-    dplyr,
-    ggplot2,
-    Rcpp,
-    readr,
-    signal
-Suggests:
-    knitr,
-    rmarkdown
 SystemRequirements: C++17
-Config/roxygen2/version: 8.1.2
+Suggests: 
+    rgl

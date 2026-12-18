@@ -4,7 +4,13 @@
 \alias{plot_imu_dg}
 \title{Interactive Dygraph Plot of IMU Data}
 \usage{
-plot_imu_dg(data, title = NULL)
+plot_imu_dg(
+  data,
+  xcol = "#ff7f0e",
+  ycol = "#2ca02c",
+  zcol = "#1f77b4",
+  title = NULL
+)
 }
 \arguments{
 \item{data}{A time-series object or \code{zoo/xts}-like data frame containing
@@ -14,6 +20,15 @@ IMU channels and a \code{time()} index. Expected column names include:
 \item Gyroscope: \code{gx}, \code{gy}, \code{gz}
 }
 Typically produced by \code{\link{load_imu}}.}
+
+\item{xcol}{Color specification for the X-axis channel (\code{ax}, \code{gx}).
+Defaults to \code{"#ff7f0e"}.}
+
+\item{ycol}{Color specification for the Y-axis channel (\code{ay}, \code{gy}).
+Defaults to \code{"#2ca02c"}.}
+
+\item{zcol}{Color specification for the Z-axis channel (\code{az}, \code{gz}).
+Defaults to \code{"#1f77b4"}.}
 
 \item{title}{Optional character string. Title displayed above the acceleration
 panel. If \code{NULL}, no title is shown.}
@@ -32,7 +47,7 @@ select ranges dynamically in a web browser or viewer pane.
 }
 \details{
 The function relies on \pkg{dygraphs} to render synchronized two-panel
-plots (\code{group = 'imudata'}):
+plots (\code{group = "imudata"}):
 \itemize{
 \item \strong{Acceleration panel}: raw accelerations (\code{ax}, \code{ay},
 \code{az}) plotted in \code{g} with symmetric limits scaled to
@@ -44,21 +59,25 @@ range selector.
 }
 
 Panel dimensions are scaled from the current graphics device size in pixels
-(\code{grDevices::dev.size("px")}), and a custom CSS file
-(\code{legend.css}) is applied to the acceleration dygraph.
+(\code{grDevices::dev.size("px")}). When present, the custom stylesheet
+\code{inst/css/legend.css} (resolved via \code{system.file()} with a
+source-tree fallback) is applied to the acceleration dygraph.
 }
 \note{
-The function depends on global variables \code{xcol}, \code{ycol}, and
-\code{zcol} (axis colors) and \code{ppath} (base path containing
-\code{R/legend.css}).
+Axis colors are now passed explicitly via \code{xcol}, \code{ycol}, and
+\code{zcol} rather than read from global variables, and the stylesheet is
+resolved from the installed package rather than a \code{ppath} global.
 }
 \examples{
 \dontrun{
 imu_file <- "~/path/to/imu_data.txt"
 imu_data <- load_imu(imu_file)
 
-# Interactive plot
+# Interactive plot with default axis colors
 plot_imu_dg(imu_data, title = "IMU Trial")
+
+# Custom axis colors
+plot_imu_dg(imu_data, xcol = "#d62728", ycol = "#2ca02c", zcol = "#1f77b4")
 }
 
 }

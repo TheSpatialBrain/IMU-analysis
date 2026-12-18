@@ -1,5 +1,10 @@
 # Reading IMU data
 
+## Contents
+- [IMU data structure](#IMU-data-structure)
+- [Coordinate frame transformations](#Coordinate-frame-transformations)
+- [Loading IMU data](#Loading-IMU-data)
+
 ## 1. IMU data structure
 
 In this repository, we are using an example data files generated using hardware from [MPTek](https://mptek.fr/).
@@ -33,7 +38,7 @@ They contain a table with the following columns (using 1-based indexing):
   - column 19: inbound sync
   - other columns are unused
 
-## 2. Transformations to express inertial data in a right-hand reference frame
+## 2. Coordinate frame transformations
 
 ### 2.1 Sensor axes orientation
 

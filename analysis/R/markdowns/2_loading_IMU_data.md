@@ -35,13 +35,14 @@ Below the header, the file contains a whitespace-delimited data table. Using 1-b
   
 ## 2. Loading IMU data
 
-Use the function `load_imu()` to load IMU data from MPTek's text files. The functions:
-  1. Reads the header
-  2. Interpolates gaps
-  3. Selects columns
-  4. Performs physical scaling
-  5. Optionally performs reference frame alignment
-  6. Outputs the data as multivariate time series
+Use `load_imu()` to import IMU data from MPTek text files. The function:
+
+1. Reads the header metadata.
+2. Interpolates missing samples (gaps).
+3. Selects the relevant columns.
+4. Applies physical-unit scaling.
+5. Optionally performs RF alignment.
+6. Returns the data as a multivariate time series, with acceleration (`ax`, `ay`, `az`) in $g$, angular velocity (`gx`, `gy`, `gz`) in $\text{deg/s}$, and temperature (`temp`) in $^\circ\text{C}$.
   
 ``` R
 fname <- "~/Git/IMU-calibration/data/calibration_data.txt"

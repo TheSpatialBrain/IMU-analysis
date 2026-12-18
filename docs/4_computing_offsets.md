@@ -27,12 +27,3 @@ After applying the offsets, the norm of the acceleration is supposed to be almos
 
 > [!NOTE]
 > The residual fluctuations in the norm of the acceleration (in static conditions) might be due to stretch (if not accounted for) or imperfect axes orthogonality. A final rescaling step when dealing with real imu data (after having applied the offsets) can be envisaged (normalization by a running average) but is a little artificial. The running average window must be large enough so that the rescaling is not affected by the non gravitational component of acceleration (beware : this might not work with passive movements, which are often applied a low frequency).
-
-### Graphical output
-
-The function `compute_offsets()` saves a `.pdf` file containing a graphical report of the offset computation process:
-
-<figure align="center">
-  <img src="../pictures/compute_offsets_graphical_output.png" alt="Graphical output of `compute_offsets()`." height="300" />
-  <figcaption><em>Figure 1: Graphical output of compute_offsets(). Shaded areas correspond to detected periods of immobility.</em></figcaption>
-</figure>

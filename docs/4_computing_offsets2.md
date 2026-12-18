@@ -1,0 +1,41 @@
+# Computing offsets
+
+## Contents
+- [1. Glossary and abbreviations](#1-glossary-and-abbreviations)
+- [2. Gyroscope offsets](#2-gyroscope-offsets)
+- [3. Accelerometer offsets](#3-accelerometer-offsets)
+
+Offsets are computed from an IMU recording in which the sensor is placed across a series of static orientations.
+
+> [!IMPORTANT]
+> Offsets are estimated in the **native (unmapped) sensor reference frame (RF)**—that is, before coordinate remapping or axis inversion. Accordingly, the offset for $a_X$ (and likewise $a_Y$ and $a_Z$) applies to the original $a_X$ channel.
+
+> [!NOTE]
+> Magnetometer offsets are currently not computed because magnetometer channels are not used in this pipeline.
+
+## 1. Glossary and abbreviations
+
+- **IMU (Inertial Measurement Unit):** An electronic sensor package that measures motion—typically combining a 3-axis accelerometer (linear acceleration) and a 3-axis gyroscope (angular velocity), and often a 3-axis magnetometer (magnetic field).
+- **Offset (Bias):** A systematic additive error present in a sensor channel even under ideal reference conditions (zero rotation rate for a gyroscope; nominal gravity norm for an accelerometer).
+- **RF (Reference Frame):** A coordinate system (origin and three orthogonal axes) used to express positions, orientations, accelerations, and rotations.
+- **Scale factor (Stretch):** A multiplicative gain error that stretches or compresses a sensor axis relative to its nominal physical unit (for example, $g$ or $\text{deg/s}$).
+
+## 2. Gyroscope offsets
+
+Gyroscope offset estimation is straightforward: each axis offset is the **mean channel value during periods of immobility**, when an ideal gyroscope would read zero angular velocity.
+
+## 3. Accelerometer offsets
+
+- For the full calibration principle and mathematical derivation, see [`1_math_framework.md`](./1_math_framework.md).
+- For details on the two-motor calibration rig and pose sequence, see the [rig description](../rig/README.md) and [`1_generating_angle_pairs.md`](../analysis/R/markdowns/1_generating_angle_pairs.md).
+
+Accelerometer offset estimation is less direct because gravity is always present in static poses (a channel only reads zero when its axis is strictly perpendicular to the gravity vector). Offsets are therefore estimated by **numerical optimization** that **minimizes** the mean absolute deviation of the calibrated acceleration norm from $1\,g$:
+
+$$\sum_{i=1}^{n}\bigl| 1-\sqrt { (\bar{a}_{X,i}-\alpha)^2 + (\bar{a}_{Y,i}-\beta)^2 + (\bar{a}_{Z,i}-\gamma)^2} \bigr|$$
+
+where $n$ is the number of immobility periods, $\bar{a}_{X,i}$, $\bar{a}_{Y,i}$, and $\bar{a}_{Z,i}$ are the mean acceleration components along each axis during the $i\text{-th}$ immobility period, and $\alpha$, $\beta$, and $\gamma$ are the bias offsets for $a_X$, $a_Y$, and $a_Z$, respectively.
+
+After subtracting these offsets, the Euclidean norm of the acceleration vector should remain close to $1\,g$ across static tilt orientations.
+
+> [!NOTE]
+> Residual norm fluctuations during static holds can reflect unmodeled **scale-factor (stretch)** errors or **axis non-orthogonality**. Normalizing calibrated IMU data by a running average of the acceleration norm is sometimes considered as a post-hoc fix, but it is somewhat artificial: the window must be long enough to avoid absorbing non-gravitational acceleration, and this heuristic can fail during slow or low-frequency passive motion.

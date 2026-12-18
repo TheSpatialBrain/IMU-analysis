@@ -2,8 +2,10 @@
 
 ## Contents
 - [1. Glossary and abbreviations](#1-glossary-and-abbreviations)
-- [2. Gyroscope offsets](#2-gyroscope-offsets)
-- [3. Accelerometer offsets](#3-accelerometer-offsets)
+- [2. Notes](#2-notes)
+- [3. Origins of sensor offsets](#3-origins-of-sensor-offsets)
+- [4. Gyroscope offsets](#4-gyroscope-offsets)
+- [5. Accelerometer offsets](#5-accelerometer-offsets)
 
 ## 1. Glossary and abbreviations
 

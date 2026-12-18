@@ -1,4 +1,5 @@
-imu-cal-rig/
+```
+IMU_calibration/
 ├── README.md                        # Overview, quickstart, rig summary, and links to docs
 ├── LICENSE                          # Chosen open-source / lab license (e.g., MIT + CERN-OHL for hardware)
 ├── .gitignore                       # Root ignore rules (OS, IDE, build artifacts, large data/renders)
@@ -38,3 +39,4 @@ imu-cal-rig/
     ├── rig-photos/                  # Photographs of the assembled two-motor rig and wiring
     ├── diagrams/                    # Block diagrams, coordinate frame schematics, flowcharts
     └── generated/                   # Exported plots used in README / docs (or ignored if regenerated)
+```

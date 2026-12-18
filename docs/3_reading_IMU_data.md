@@ -1,6 +1,7 @@
 # Reading IMU data
 
 ## Contents
+
 - [1. Abbreviations](#1-abbreviations)
 - [2. (M)IMU parameters](#2-mimu-parameters)
   - [2.1 About ADC encoding depth](#21-about-adc-encoding-depth)
@@ -12,12 +13,10 @@
   - [3.3 Sensor placement in wireless IMU](#33-sensor-placement-in-wireless-imu)
   - [3.4 IMU placement on the head](#34-imu-placement-on-the-head)
   - [3.5 Rotation and axis remapping to the head reference frame](#35-rotation-and-axis-remapping-to-the-head-reference-frame)
-- [4. Loading IMU data](#4-loading-imu-data)
-  - [4.1 Essential steps](#41-essential-steps)
-    - [4.1.1 Scaling raw integer counts to physical units](#411-scaling-raw-integer-counts-to-physical-units)
-    - [4.1.2 Frame continuity and gap interpolation](#412-frame-continuity-and-gap-interpolation)
-    - [4.1.3 Reference frame remapping](#413-reference-frame-remapping)
-  - [4.2 Data file structure](#42-data-file-structure)
+- [4. Loading IMU data: essential steps](#4-loading-imu-data-essential-steps)
+  - [4.1 Scaling raw integer counts to physical units](#41-scaling-raw-integer-counts-to-physical-units)
+  - [4.2 Frame continuity and gap interpolation](#42-frame-continuity-and-gap-interpolation)
+  - [4.3 Reference frame remapping](#43-reference-frame-remapping)
 
 ## 1. Abbreviations
 
@@ -109,11 +108,9 @@ Given how accelerometer, gyroscope, and magnetometer axes are oriented in the MP
 > [!IMPORTANT]  
 > Exact axis permutations, signs, and rotation angles depend on both the hardware assembly (PCB placement and implant orientation) and your experimental convention. Always verify them with known physical orientations (such as static gravity along $\pm X, \pm Y, \pm Z$ and known rotations) before trusting downstream spatial or kinematic analyses.
 
-## 4. Loading IMU data
+## 4. Loading IMU data: essential steps
 
-### 4.1 Essential steps
-
-#### 4.1.1 Scaling raw integer counts to physical units
+### 4.1 Scaling raw integer counts to physical units
 
 Before further processing, raw integer counts must be converted into physical units ($g$ for acceleration and $\text{deg/s}$ for angular velocity) using the configured full-scale gain/range and the ADC bit encoding resolution.
 
@@ -121,47 +118,14 @@ Working in physical units makes every downstream step physically meaningful and 
 - **Comparable thresholds and metrics:** Acceleration magnitudes, noise floors, and movement/immobility thresholds stay consistent across recordings with different range configurations.
 - **Clean downstream math:** Subsequent coordinate rotations, filtering, and offset estimation operate on actual physical quantities rather than unscaled counts.
 
-#### 4.1.2 Frame continuity and gap interpolation
+### 4.2 Frame continuity and gap interpolation
 
 Checking sample continuity and interpolating missing frames matters most for **wireless** or packetized acquisition systems where radio dropouts or buffer delays can drop samples. Even then, gap interpolation is **not critical when computing offsets**, where long-duration or stationary/baseline summaries are less sensitive to isolated missing samples than continuous time-domain filtering or strict sample-by-sample alignment.
 
-#### 4.1.3 Reference frame remapping
+### 4.3 Reference frame remapping
 
 All 3D vectors need to be brought into a **common right-handed RF aligned with the head** so that axes have consistent anatomical meaning across channels and analyses.
 
 Because physical sensor mounting and axis conventions vary with the experimental setup and hardware assembly, it is essential to explicitly verify:
 1. **Sensor axis orientation:** Which way the physical sensor package sits relative to the subject's head and how its native axes are labeled.
 2. **System- and experiment-specific transformations:** The exact sequence of rotations and axis-remapping / sign-inversion steps required for that specific rig and mount—so all channels share a single, unambiguous right-handed head coordinate system.
-
-### 4.2 Data file structure
-
-In this repository, we are using an example data file generated using hardware from [MPTek](https://mptek.fr/).
-
-IMU recordings are plain-text (`.txt`) files starting with a metadata header block:
-
-```console
-HEADER START
-date: 20210114 @ 17h28min
-Sensor type: MPU9250
-Sensor interface: USB
-Sensor version: 01
-Acc range: +- 2g
-Gyr range: +- 1000°/s
-Mag range: +- 4800µT
-Sampling frequency: 300Hz
-Acc encoding: I16
-Gyr encoding: I16
-Mag encoding: I14
-Acc filter: Acc @ 218.1Hz 1.88ms
-Gyr filter: Gyro @ 250Hz 0.97ms
-HEADER END
-```
-
-Below the header, the file contains a whitespace-delimited data table. Using 1-based column indexing:
-
-  - column 1: IMU frame number.
-  - columns 2–4: Raw accelerometer channels $(x, y, z)$.
-  - columns 5–7: Raw gyroscope channels $(x, y, z)$.
-  - columns 8–10: Raw magnetometer channels $(x, y, z)$.
-  - column 11: Internal sensor temperature (raw ADC counts).
-  - columns 12–19: Digital channels (e.g., for synchronization).

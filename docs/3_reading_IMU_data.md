@@ -55,7 +55,7 @@ Including a **structured metadata header** inside each data file makes analyses 
 ## 3.1 Coordinate and rotation conventions
 
 <figure align="center">
-  <img src="../pictures/right_handed_reference_frame.png" alt="Right-handed reference frame" width="600" />
+  <img src="../pictures/right_handed_reference_frame.png" alt="Right-handed reference frame" height="300" />
   <figcaption><em><b>Figure 1: Right-handed reference frame.</b></em></figcaption>
 </figure>
 <br>

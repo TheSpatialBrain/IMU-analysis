@@ -7,9 +7,9 @@
 
 ## 1. IMU data structure
 
-In this repository, we are using an example data files generated using hardware from [MPTek](https://mptek.fr/).
+In this repository, we are using an example data file generated using hardware from [MPTek](https://mptek.fr/).
 
-IMU data files are simple `.txt` files with the following header structure:
+IMU recordings are plain-text (`.txt`) files starting with a metadata header block:
 
 ```console
 HEADER START
@@ -29,18 +29,28 @@ Gyr filter: Gyro @ 250Hz 0.97ms
 HEADER END
 ```
 
-They contain a table with the following columns (using 1-based indexing):
-  - column 1: imu frame number
-  - columns 2 to 4: raw acceleration values
-  - columns 5 to 7: raw gyroscope values
-  - columns 8 to 10: raw magnetometer values
-  - column 11: sensor temperature
-  - column 19: inbound sync
-  - other columns are unused
+Below the header, the file contains a whitespace-delimited data table. Using 1-based column indexing:
+
+  - column 1: IMU frame number.
+  - columns 2–4: Raw accelerometer channels $(x, y, z)$.
+  - columns 5–7: Raw gyroscope channels $(x, y, z)$.
+  - columns 8–10: Raw magnetometer channels $(x, y, z)$.
+  - column 11: Internal sensor temperature (raw ADC counts).
+  - columns 12–19: Digital channels (e.g., for synchronization).
+
+## 1. Abbreviations
+
+IMU, RF, LSB
 
 ## 2. Coordinate frame transformations
 
-### 2.1 Sensor axes orientation
+### 2.1 Conventions
+
+Right handed RF and sign of rotations
+
+### 2.1 Native sensor axes orientation
+
+Each sub-sensor inside the MPU-9250 follows its own native axis convention in the chip datasheet, which must be checked before combining or interpreting channels anatomically.
 
 <figure align="center">
   <img src="../pictures/MPU9250_axes_orientation.jpg" alt="MPU-9250 axes orientation" width="600" />
@@ -50,34 +60,43 @@ They contain a table with the following columns (using 1-based indexing):
 <br>
 
 > [!NOTE]  
-> Note that the mag inversion matrix is not currently used, as magnetometer data are discarded.
-
-> [!IMPORTANT]  
-> Each sensor model comes with a detailed documentation, which includes a description of axes orientation. Carefully read this documentation, as axes orientation may vary across models.
+> Magnetometer axis alignment is not applied when magnetometer channels are excluded or discarded from the analysis pipeline.
 
 ### 2.2 Sensor placement in wireless IMU
 
+In MPTek's wireless IMU mini, the MPU-9250 is mounted on the underside (bottom face) of the lower printed circuit board (PCB). Because the chip sits on the bottom face and at an angle relative to the enclosure/head mount, raw sensor axes do not immediately match anatomical head coordinates.
+
 <figure align="center">
   <img src="../pictures/MPTek_IMU_orientation.jpg" alt="MPU-9250 orientation in MPTek's wireless IMU." height="300" />
-  <figcaption><em><b>Figure 2: MPU-9250 orientation in MPTek's wireless IMU.</b> In this IMU, the MPU-9250 is soldered on the bottom face of the lower PCB (a). On this bottom face, the sensor is soldered 45 deg counter-clockwise relative to the PCB (b). An <b>intermediate reference frame</b> (RF) is defined as the sensor RF rotated 45 deg clockwise. Expressing measured 3D acceleration and angular velocity vectors in this intermediate RF is equivalent to rotating them 45 counter-clockwise in the sensor RF. The <b>head reference frame</b> (c) is obtained by rotating the intermediate RF 180 deg about its x axis. In c, the head RF is seen while still looking at the bottom face of the lower PCB with the sensor's z axis pointing toward the observer. Remapping 3D acceleration and angular velocity vectors from the intermediate RF to the head RF is equivalent to applying the inversion matrix shown in c.</em></figcaption>
+  <figcaption><em><b>Figure 2: MPU-9250 orientation in MPTek's wireless IMU.</b> In this IMU, the MPU-9250 is soldered on the bottom face of the lower PCB (a). On this bottom face, the sensor is soldered 45 deg counter-clockwise relative to the PCB (b). An <b>intermediate reference frame</b> (RF) is defined as the sensor RF rotated 45 deg clockwise. Expressing measured 3D acceleration and angular velocity vectors in this intermediate RF is equivalent to rotating them 
+  45 counter-clockwise in the sensor RF. The <b>head reference frame</b> (c) is obtained by rotating the intermediate RF 180 deg about its x axis. In c, the head RF is seen while still looking at the bottom face of the lower PCB with the sensor's z axis pointing toward the observer. Remapping 3D acceleration and angular velocity vectors from the intermediate RF to the head RF is equivalent to applying the inversion matrix shown in c.</em></figcaption>
 </figure>
 
 ### 2.3 IMU placement on the head
 
 <figure align="center">
   <img src="../pictures/IMU_with_casing_on_Ymetry_implant.jpg" alt="MPU-9250 orientation in MPTek's wireless IMU." height="300" />
-  <figcaption><em><b>Figure 3: Placement of MPTek's wireless IMU on the head.</b> The wireless IMU (wearing a protective casing) is fitted to a custom 3D-printed titanium implant (Ymetry) fixed on the head. The head reference frame is a right-handed RF, with the $`x`$-axis pointing toward the nose, the $`y`$-axis toward the left ear, and the $`z`$-axis pointing above the head.</em></figcaption>
+  <figcaption><em><b>Figure 3: Placement of MPTek's wireless IMU on the head.</b> The wireless IMU (wearing a protective casing) is fitted to a custom 3D-printed titanium implant (Ymetry) fixed on the head. The head reference frame is a right-handed RF, with the x-axis pointing toward the nose, the y-axis toward the left ear, and the z-axis pointing above the head.</em></figcaption>
 </figure>
 
-### 2.4 Rotation and axes inversion
+### 2.4 Rotation and axis remapping to the head reference frame
 
 Given how accelerometer/gyroscope/magnetometer axes are oriented in the MPU-9250 (Fig. 1), how this sensor is placed in MPTek's wireless IMU (Fig. 2), and how the IMU is mounted on the head of animals (Fig. 3) the following transformations are necessary to express all signals in a common right-handed head reference frame ($`+x`$ toward the nose, $`+y`$ toward the left ear, and $`+z`$ along the head-vertical axis, pointing above the head):
 
-  1. Apply the **magnetometer inversion matrix** (Fig. 1) to obtain all signals (acc/gyr/mag) in the same (original acc/gyr) RF (step bypassed here because magnetometer data are discarded).
-  2. Express all signals in an **intermediate RF** (Fig. 2b), corresponding to the original acc/gyr RF rotated -45 deg about its $`z`$-axis (clockwise rotation with $`z`$ axis pointing toward observer).
-  3. Apply **final inversion matrix** (Fig. 2c) to bring signals from the **intermediate RF** into the **head RF**, consistently with how the IMU is mounted on the head (Fig. 3).
+  1. **Magnetometer alignment (when used)**: Align magnetometer axes to the accelerometer/gyroscope reference frame first (skipped when magnetometer data are not used).
+  2. **In-plane rotation about the $z$-axis**: Express all signals in an **intermediate RF** (Fig. 2b), corresponding to the original acc/gyr RF rotated -45 deg about its $`z`$-axis (clockwise rotation with $`z`$ axis pointing toward observer).
+  3. **Axis permutation and sign inversion**: Apply the axis-remapping / sign-inversion matrix (Fig. 2c) required by the PCB mount and head-implant geometry (Fig. 3) so that all channels share the target right-handed head RF.
 
-## 3. Loading IMU data
+> [!IMPORTANT]  
+> Important: Exact axis permutations, signs, and rotation angles depend on both the hardware assembly (PCB placement and implant orientation) and your experimental convention. Always verify them with known physical orientations (such as static gravity along $\pm X, \pm Y, \pm Z$ and known rotations) before trusting downstream spatial or kinematic analyses.
+
+## 3. IMU parameters
+
+defining full-scale range vs. bit resolution/encoding for non specialists
+
+Good practice : metadata
+
+## 4. Loading IMU data
 
 ### 3.1 Importance of metadata
 

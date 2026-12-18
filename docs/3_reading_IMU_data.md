@@ -47,16 +47,15 @@ They contain a table with the following columns (using 1-based indexing):
 > [!NOTE]  
 > Note that the mag inversion matrix is not currently used, as magnetometer data are discarded.
 
-### 2.3 Sensor placement in wireless IMU
-
-In MPTek's wireless IMU mini, the MPU-9250 is soldered on the bottom face of the lower PCB.
+### 2.2 Sensor placement in wireless IMU
 
 <figure align="center">
   <img src="../pictures/MPTek_IMU_orientation.jpg" alt="MPU-9250 orientation in MPTek's wireless IMU." height="300" />
-  <figcaption><em>Figure 2: MPU-9250 orientation in MPTek's wireless IMU.</em></figcaption>
+  <figcaption><em>Figure 2: MPU-9250 orientation in MPTek's wireless IMU. In this IMU, the MPU-9250 is soldered on the bottom face of the lower PCB (a). On this bottom face, the sensor is soldered 45 deg counter-clockwise relative to the PCB (b). An intermediate reference frame (RF) is defined as the sensor RF rotated 45 deg clockwise. Expressing measured 3D acceleration and angular velocity vectors in this intermediate RF is equivalent to rotating them 45 counter-clockwise in the sensor RF. The head reference frame is obtained by rotating the intermediate RF 180 deg about its $`x`$ axis.
+  (</em></figcaption>
 </figure>
 
-## 2.4 Rotation and axes inversion
+## 2.3 Rotation and axes inversion
 
 Given the orientation of the MPU-9250 in the wireless IMU (Fig. 3) and the placement of the IMU on the head implant (Fig. 4), the following transformations are necessary to obtain inertial signals in the head reference frame (RF):
 

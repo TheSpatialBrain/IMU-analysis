@@ -1,5 +1,11 @@
 # Loading IMU data
 
+## Contents
+- [1. Data file structure](#1-data-file-structure)
+- [2. Loading IMU data](#2-loading-imu-data)
+
+---
+
 ## 1. Data file structure
 
 In this repository, we are using an example data file generated using hardware from [MPTek](https://mptek.fr/).
@@ -32,7 +38,9 @@ Below the header, the file contains a whitespace-delimited data table. Using 1-b
   - columns 8–10: Raw magnetometer channels $(x, y, z)$.
   - column 11: Internal sensor temperature (raw ADC counts).
   - columns 12–19: Digital channels (e.g., for synchronization).
-  
+
+---
+
 ## 2. Loading IMU data
 
 Use `load_imu()` to import IMU data from MPTek text files. The function:

@@ -18,6 +18,8 @@
   - [4.2 Frame continuity and gap interpolation](#42-frame-continuity-and-gap-interpolation)
   - [4.3 Reference frame remapping](#43-reference-frame-remapping)
 
+---
+
 ## 1. Abbreviations
 
 - **ADC (Analog-to-Digital Converter):** Hardware circuitry that converts continuous analog signals (such as voltages from a thermistor or conditioning stage) into discrete digital counts.
@@ -27,6 +29,8 @@
 - **MIMU vs. IMU:** **IMU** is the general umbrella term for an inertial measurement unit (commonly 6-axis accelerometer + gyroscope, or 9-axis with magnetometer). **MIMU** (**Magnetic and Inertial Measurement Unit**, often called MARG) specifically denotes an IMU that integrates magnetometer/compass measurements alongside accelerometers and gyroscopes to help anchor heading/yaw relative to the geomagnetic field.
 - **PCB (Printed Circuit Board):** The board on which the IMU chip and supporting components are mounted.
 - **RF (Reference Frame):** A coordinate system (origin and three orthogonal axes, usually right-handed) used to define positions, orientations, accelerations, and rotations. In IMU workflows, you typically track both the **sensor RF** (fixed to the chip/PCB) and an **anatomical/head RF** (fixed to the subject's head).
+
+---
 
 ## 2. (M)IMU parameters
 
@@ -49,6 +53,8 @@ An IMU measures continuous physical quantities (linear acceleration, angular vel
 ### 2.3 Importance of header metadata
 
 Including a **structured metadata header** inside each data file makes analyses reproducible and prevents silent unit mistakes across recording sessions, animals, or hardware revisions. When acquisition settings—such as full-scale measurement ranges, ADC bit encodings, and sampling rate—are stored alongside the data, processing scripts can configure scaling automatically instead of relying on brittle hardcoded values.
+
+---
 
 ## 3. Coordinate frame transformations
 
@@ -107,6 +113,8 @@ Given how accelerometer, gyroscope, and magnetometer axes are oriented in the MP
 
 > [!IMPORTANT]  
 > Exact axis permutations, signs, and rotation angles depend on both the hardware assembly (PCB placement and implant orientation) and your experimental convention. Always verify them with known physical orientations (such as static gravity along $\pm X, \pm Y, \pm Z$ and known rotations) before trusting downstream spatial or kinematic analyses.
+
+---
 
 ## 4. Loading IMU data: essential steps
 

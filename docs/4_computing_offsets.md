@@ -7,12 +7,16 @@
 - [4. Gyroscope offsets](#4-gyroscope-offsets)
 - [5. Accelerometer offsets](#5-accelerometer-offsets)
 
+---
+
 ## 1. Glossary and abbreviations
 
 - **IMU (Inertial Measurement Unit):** An electronic sensor package that measures motion—typically combining a 3-axis accelerometer (linear acceleration) and a 3-axis gyroscope (angular velocity), and often a 3-axis magnetometer (magnetic field).
 - **Offset (Bias):** A systematic additive error present in a sensor channel even under ideal reference conditions (zero rotation rate for a gyroscope; nominal gravity norm for an accelerometer).
 - **RF (Reference Frame):** A coordinate system (origin and three orthogonal axes) used to express positions, orientations, accelerations, and rotations.
 - **Scale factor (Stretch):** A multiplicative gain error that stretches or compresses a sensor axis relative to its nominal physical unit (for example, $g$ or $\text{deg/s}$).
+
+---
 
 ## 2. Notes
 
@@ -26,13 +30,19 @@ Offsets are computed from an IMU recording in which the sensor is placed across 
 > [!NOTE]
 > Magnetometer offsets are currently not computed because magnetometer channels are not used in this pipeline.
 
+---
+
 ## 3. Origins of sensor offsets
 
 In digital MEMS inertial sensors, **offsets** (or biases; the non-zero reading seen when a channel should ideally output zero) arise from a mix of manufacturing and operating effects. Tiny imperfections during wafer etching and packaging leave microscopic asymmetries in the proof masses and readout electronics, while analog-to-digital conversion and digital signal conditioning can add small fixed shifts. Offsets also drift over time and across conditions as temperature changes, mechanical stress builds up from soldering or PCB mounting/implant clamping, or the sensor ages, meaning a bias measured in one session or thermal state is not necessarily identical in another.
 
+---
+
 ## 4. Gyroscope offsets
 
 Gyroscope offset estimation is straightforward: each axis offset is the **mean channel value during periods of immobility**, when an ideal gyroscope would read zero angular velocity.
+
+---
 
 ## 5. Accelerometer offsets
 

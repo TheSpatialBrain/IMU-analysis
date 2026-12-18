@@ -9,11 +9,15 @@
   - [4.2 Manual placement / holding protocol](#42-manual-placement--holding-protocol)
 - [5. Quality checklist before saving](#5-quality-checklist-before-saving)
 
+---
+
 ## 1. Overview
 
 This procedure describes how to record an IMU data file dedicated to **post-hoc offset (bias) calculation** in the native (unmapped) sensor reference frame (RF). The recording must contain a sequence of static poses separated by transitions so that:
 - **Gyroscope offsets** can be estimated from the mean signal during immobile holds.
 - **Accelerometer offsets** can be fitted by numerical optimization against the expected $1 g$ gravity norm across diverse 3D orientations.
+
+---
 
 ## 2. Warm-up phase (thermal stabilization)
 
@@ -21,12 +25,16 @@ Before acquiring the calibration file, power on the IMU (and wireless link/DAQ i
 
 Sensor biases in digital MEMS inertial sensors drift with temperature as internal electronics and the package reach thermal equilibrium. Recording immediately from cold start mixes transient thermal drift into the estimated offsets, degrading both gyroscope zero-rate estimates and accelerometer norm minimization.
 
+---
+
 ## 3. Orientation sampling strategy
 
 To make the accelerometer optimization well-conditioned and avoid collinearity or blind spots:
 - **Cover the sphere broadly:** Sample **at least 5–6 distinct orientations** distributed all around the 3D sphere (including positive and negative excursions across multiple axes, not just a single plane).
 - **Hold each pose for several seconds:** Keep the IMU stationary for several seconds per orientation so averaging reduces random noise and leaves clean, unambiguous static segments for segmentation.
 - **Include clear transitions:** Move between poses deliberately so transition frames are easy to exclude during immobility detection.
+
+---
 
 ## 4. Acquisition procedures
 
@@ -43,6 +51,8 @@ If the two-motor rig is unavailable, you can still generate a valid calibration 
 - **Strict immobility is mandatory:** Each dwell window must be genuinely static—micro-tremors, finger adjustments, or desk vibrations bias gyroscope means and distort accelerometer norm residuals.
 - **Prefer rigid supports over hand-holding:** Resting the IMU (or its mount) against stable, non-vibrating surfaces/jigs at different tilts is generally cleaner than holding it by hand.
 - **Wait after settling:** Allow a brief settling moment after placing the sensor before counting the several-second static hold.
+
+---
 
 ## 5. Quality checklist before saving
 

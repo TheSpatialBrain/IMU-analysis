@@ -2,6 +2,20 @@
 
 Mathematical framework, coordinate frame conventions, rotation kinematics, and target pose generation for calibrating a 3-axis accelerometer on a two-motor rig.
 
+## Contents
+- [1. Gravity-norm constraint and sensor bias model](#1-gravity-norm-constraint-and-sensor-bias-model)
+  - [1.1 Principle](#11-principle)
+  - [1.2 Term-by-term breakdown](#12-term-by-term-breakdown)
+- [2. Conventions](#2-conventions)
+  - [2.1 IMU reference frame](#21-imu-reference-frame)
+  - [2.2 Direction of gravitational acceleration](#22-direction-of-gravitational-acceleration)
+- [3. Two-step rotation sequence](#3-two-step-rotation-sequence)
+- [4. Forward and inverse pitch-roll kinematics](#4-forward-and-inverse-pitch-roll-kinematics)
+  - [4.1 Right-handed rotation matrices](#41-right-handed-rotation-matrices)
+  - [4.2 Forward transformation from $\mathbf{v}_0 = (0, 0, 1)^T$](#42-forward-transformation-from-mathbfv_0--0-0-1t)
+  - [4.3 Inverse angles for a target unit vector $\mathbf{p} = (X, Y, Z)^T$](#43-inverse-angles-for-a-target-unit-vector-mathbfp--x-y-zt)
+- [5. Fibonacci sphere pose sampling](#5-fibonacci-sphere-pose-sampling)
+
 ---
 
 ## 1. Gravity-norm constraint and sensor bias model
@@ -109,7 +123,7 @@ $$\phi = \begin{cases}
 
 ---
 
-## 4. Fibonacci sphere pose sampling
+## 5. Fibonacci sphere pose sampling
 
 To distribute $`N`$ static calibration poses approximately uniformly over the unit sphere, index $`i \in \{0, 1, \dots, N - 1\}`$ with golden angle $`\gamma = \pi\left(3 - \sqrt{5}\right)`$:
 

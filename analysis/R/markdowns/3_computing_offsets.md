@@ -1,5 +1,9 @@
 # Computing offsets
 
+## Contents
+- [1. XXX](#1-xxx)
+- [2. YYY](#2-yyy)
+
 ### Graphical output
 
 The function `compute_offsets()` saves a `.pdf` file containing a graphical report of the offset computation process:

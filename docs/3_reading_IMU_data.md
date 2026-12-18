@@ -1,9 +1,9 @@
 # Reading IMU data
 
 ## Contents
-- [IMU data structure](#IMU-data-structure)
-- [Coordinate frame transformations](#Coordinate-frame-transformations)
-- [Loading IMU data](#Loading-IMU-data)
+- [IMU data structure](#1-IMU-data-structure)
+- [Coordinate frame transformations](#2-Coordinate-frame-transformations)
+- [Loading IMU data](#3-Loading-IMU-data)
 
 ## 1. IMU data structure
 

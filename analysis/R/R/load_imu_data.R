@@ -450,12 +450,11 @@ load_imu <- function(fname,
   
   if(verbose) {
     cat("\n=== Channel Subsetting ===\n")
-    cat("Extracting Acc/Gyr/Temp/sync channels and dropping frame counter.\n")
+    cat("Extracting Acc/Gyr/Temp channels and dropping frame counter.\n")
   }
   
   # Extract Acc/Gyr/Temp/sync channels and drop frame counter
-  # If no sync pulse channel was found, append a zero-filled column
-  data <- cbind(data[,c(2:8)],rep(0,nrow(data)))
+  data <- cbind(data[,c(2:8)])
   
   # ------------------------------------------------------------------------- #
   # 6. Physical Unit Scaling (LSB -> Real Units) ----
@@ -486,8 +485,8 @@ load_imu <- function(fname,
   cat("Sampling frequency:       ", sf, " Hz\n", sep = "")
   
   # Convert raw integers to physical units via full-scale diagonal scaling matrix
-  data <- as.data.frame(as.matrix(data)%*%diag(c(rep(c(ra/ae,rg/ge,1),c(3,3,2)))))
-  colnames(data) <- c(a,g,'temp','sync')
+  data <- as.data.frame(as.matrix(data)%*%diag(c(rep(c(ra/ae,rg/ge,1),c(3,3,1)))))
+  colnames(data) <- c(a,g,'temp')
   
   # -------------------------------------------------------------------------- #
   # 7. Diagnostic Logging & Unit Conversions ----
@@ -502,9 +501,6 @@ load_imu <- function(fname,
   # Formula: T (°C) = (Raw_Temp / Sensitivity) + Room_Temp_Offset
   data$temp <- data$temp / 333.87 + 21
   
-  # Sync values as integers
-  data$sync <- as.integer(data$sync)
-  
   # -------------------------------------------------------------------------- #
   # 8. Reference Frame Alignment (Optional) ----
   # -------------------------------------------------------------------------- #
@@ -518,7 +514,7 @@ load_imu <- function(fname,
       rotate_V_CCW_about_z(data[,a],pi/4),
       rotate_V_CCW_about_z(data[,g],pi/4),
       # rotate_V_CCW_about_z(data[,m],pi/4),
-      data[,c('temp','sync')]
+      data["temp"]
     )
 
     # Step 2: Apply transformation matrix to map sensor values into head reference frame
@@ -526,7 +522,7 @@ load_imu <- function(fname,
       apply_invmatrix(data[,a],invmat),
       apply_invmatrix(data[,g],invmat),
       # apply_invmatrix(data[,m],invmat),
-      data[,c('temp','sync')]
+      data["temp"]
     )
   }
   

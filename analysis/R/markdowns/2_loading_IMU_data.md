@@ -32,3 +32,32 @@ Below the header, the file contains a whitespace-delimited data table. Using 1-b
   - columns 8–10: Raw magnetometer channels $(x, y, z)$.
   - column 11: Internal sensor temperature (raw ADC counts).
   - columns 12–19: Digital channels (e.g., for synchronization).
+  
+## 2. Loading IMU data
+
+Use the function `load_imu()` to load IMU data from MPTek's text files. The functions:
+  1. Reads the header
+  2. Interpolates gaps
+  3. Selects columns
+  4. Performs physical scaling
+  5. Optionally performs reference frame alignment
+  6. Outputs the data as multivariate time series
+  
+``` R
+fname <- "~/Git/IMU-calibration/data/calibration_data.txt"
+imu <- load_imu(fname)
+head(imu)
+```
+``` console
+Time Series:
+Start = c(0, 1) 
+End = c(0, 6) 
+Frequency = 300 
+                     ax          ay       az       gx        gy        gz     temp
+0.000000000 -0.01622755 -0.04384891 1.033203 1.898968 -1.078959 -6.134033 27.18205
+0.003333333 -0.01536438 -0.04194994 1.026611 1.985285 -1.640018 -5.981445 26.99036
+0.006666667 -0.01588228 -0.04626578 1.028564 1.963706 -1.661597 -6.225586 26.84659
+0.010000000 -0.01657282 -0.04074150 1.031982 1.963706 -1.316330 -6.347656 26.84659
+0.013333333 -0.02088865 -0.04091414 1.029785 2.006864 -1.402647 -6.103516 26.99036
+0.016666667 -0.01622755 -0.04281311 1.025391 1.985285 -1.381068 -5.920410 26.84659
+```

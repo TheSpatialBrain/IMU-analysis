@@ -13,7 +13,7 @@
 
 This procedure describes how to record an IMU data file dedicated to **post-hoc offset (bias) calculation** in the native (unmapped) sensor reference frame (RF). The recording must contain a sequence of static poses separated by transitions so that:
 - **Gyroscope offsets** can be estimated from the mean signal during immobile holds.
-- **Accelerometer offsets** can be fitted by numerical optimization against the expected $1\,g$ gravity norm across diverse 3D orientations.
+- **Accelerometer offsets** can be fitted by numerical optimization against the expected $1 g$ gravity norm across diverse 3D orientations.
 
 ## 2. Warm-up phase (thermal stabilization)
 
@@ -50,4 +50,3 @@ If the two-motor rig is unavailable, you can still generate a valid calibration 
 - [ ] **Header metadata intact** (ranges/gains, encodings, sampling rate, filters).
 - [ ] **At least 5–6 orientations** spanning all around the sphere.
 - [ ] **Several seconds of true immobility** per pose, with clean transitions.
-- [ ] **File saved in the native mount/RF** (before applying any downstream coordinate remapping).

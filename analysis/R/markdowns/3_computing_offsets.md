@@ -2,10 +2,8 @@
 
 ## 1. Glossary
 
-- **ADC (Analog-to-Digital Converter):** Hardware circuitry that converts continuous analog signals (such as internal sensor voltages) into discrete digital counts.
 - **IMU (Inertial Measurement Unit):** An electronic sensor package that measures motion—typically combining a 3-axis accelerometer (linear acceleration) and a 3-axis gyroscope (angular velocity), and often a 3-axis magnetometer (magnetic field).
 - **Offset (Bias):** A systematic additive error present in a sensor channel under ideal reference conditions (zero rotation rate for a gyroscope; nominal gravity norm for an accelerometer).
-- **PDF (Portable Document Format):** File format used here for the diagnostic plots generated during offset estimation.
 - **RF (Reference Frame):** A coordinate system (origin and three orthogonal axes) used to express positions, orientations, accelerations, and rotations.
 - **Scale factor (Stretch):** A multiplicative gain error that stretches or compresses a sensor axis relative to its nominal physical unit (for example, $g$ or $\text{deg/s}$).
 
@@ -22,15 +20,12 @@
 
 Step-by-step workflow of `compute_offsets()`:
 
-1. **Load unmapped scaled data:** Calls `load_imu(fname, remap = FALSE, verbose = verbose, ...)` to scale channels to physical units ($g$ and $\text{deg/s}$) from header metadata or explicit overrides (`ra`, `rg`, `sf`), keeping raw axis orientations.
-2. **Open the diagnostic PDF:** Opens a `.pdf` report in the same directory as `fname` with a 1-to-3 split layout (angular speed density on the left, acceleration time series on the right).
-3. **Derive the immobility threshold:** Computes 3D angular speed $\sqrt{g_X^2 + g_Y^2 + g_Z^2}$, estimates kernel density below $20\,\text{deg/s}$, finds the mode `m` and half-maximum width `fw`, and sets `immth = m + zs * fw`.
-4. **Detect stationary blocks:** Uses `findblocksCpp()` on frames below `immth`, keeping contiguous intervals lasting at least one full sampling period (`frequency(data)`).
-5. **Trim transition margins:** Excludes `excl%` from the start and end of each detected block to remove turn-on/turn-off transients.
-6. **Plot diagnostics:** Draws the angular speed density with the `immth` cutoff line, then overlays translucent shading for each trimmed hold on the `ax`, `ay`, and `az` traces using `xcol`, `ycol`, and `zcol`.
-7. **Estimate gyroscope offsets:** Pools frames across all trimmed holds and takes the mean of `gx`, `gy`, and `gz` (padding with `NA` columns when `stretch = TRUE`).
-8. **Estimate accelerometer offsets (and optional stretch):** Computes per-hold mean `(ax, ay, az)` values, then optimizes `acc_offset_optim()` (or `acc_offset_stretch_optim()` when `stretch = TRUE`) to minimize deviation from the $1\,g$ gravity norm.
-9. **Format, optionally save, and return:** Assembles the 2-row matrix (`acc`, `gyr`), closes the PDF device, writes the table with `utils::write.table()` if `dest` is provided, and returns the matrix.
+1. **Load unmapped scaled data:** Calls `load_imu(fname, remap = FALSE)` to scale channels to physical units ($g$ and $\text{deg/s}$) from header metadata.
+2. **Derive the immobility threshold:** Computes 3D angular speed $\sqrt{g_X^2 + g_Y^2 + g_Z^2}$, estimates kernel density below $20\,\text{deg/s}$, finds the mode `m` and half-maximum width `fw`, and sets `immth = m + zs * fw`.
+3. **Detect stationary blocks:** Uses `findblocksCpp()` on frames below `immth`, keeping contiguous intervals lasting at least one full sampling period (`frequency(data)`).
+4. **Trim transition margins:** Excludes `excl%` from the start and end of each detected block to remove turn-on/turn-off transients.
+5. **Estimate gyroscope offsets:** Pools frames across all trimmed holds and takes the mean of `gx`, `gy`, and `gz` (padding with `NA` columns when `stretch = TRUE`).
+6. **Estimate accelerometer offsets (and optional stretch):** Computes per-hold mean `(ax, ay, az)` values, then optimizes `acc_offset_optim()` (or `acc_offset_stretch_optim()` when `stretch = TRUE`) to minimize deviation from the $1 g$ gravity norm.
 
 ```R
 fname <- "~/Git/IMU-calibration/data/calibration_data.txt"

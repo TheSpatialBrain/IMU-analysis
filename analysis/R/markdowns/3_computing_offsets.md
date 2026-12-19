@@ -30,7 +30,7 @@ Step-by-step workflow of `compute_offsets()`:
 6. **Estimate accelerometer offsets (and optional stretch):** Computes per-hold mean `(ax, ay, az)` values, then optimizes `acc_offset_optim()` (or `acc_offset_stretch_optim()` when `stretch = TRUE`) to minimize deviation from the $1 g$ gravity norm.
 
 ```R
-fname <- "~/Git/IMU-calibration/data/calibration_data.txt"
+fname <- "~/Git/IMU-analysis/data/calibration_data.txt"
 offsets <- compute_offsets(fname)
 offsets
 ```

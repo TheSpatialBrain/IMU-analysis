@@ -28,58 +28,58 @@
 #'
 #' @export
 findblocksCpp <- function(x) {
-    .Call(`_imuCalibration_findblocksCpp`, x)
+    .Call(`_imuAnalysis_findblocksCpp`, x)
 }
 
 convolveCpp <- function(a, b) {
-    .Call(`_imuCalibration_convolveCpp`, a, b)
+    .Call(`_imuAnalysis_convolveCpp`, a, b)
 }
 
 recurtimeCpp <- function(spike1, spike2) {
-    .Call(`_imuCalibration_recurtimeCpp`, spike1, spike2)
+    .Call(`_imuAnalysis_recurtimeCpp`, spike1, spike2)
 }
 
 ampvstimeCpp <- function(st, sa, tv) {
-    .Call(`_imuCalibration_ampvstimeCpp`, st, sa, tv)
+    .Call(`_imuAnalysis_ampvstimeCpp`, st, sa, tv)
 }
 
 crosscorrCpp <- function(spike1, spike2, window, binsize) {
-    .Call(`_imuCalibration_crosscorrCpp`, spike1, spike2, window, binsize)
+    .Call(`_imuAnalysis_crosscorrCpp`, spike1, spike2, window, binsize)
 }
 
 CtaCpp <- function(t, b, window, m, s2, w) {
-    .Call(`_imuCalibration_CtaCpp`, t, b, window, m, s2, w)
+    .Call(`_imuAnalysis_CtaCpp`, t, b, window, m, s2, w)
 }
 
 mCtaCpp <- function(t, level, b, window, m, s2, w) {
-    .Call(`_imuCalibration_mCtaCpp`, t, level, b, window, m, s2, w)
+    .Call(`_imuAnalysis_mCtaCpp`, t, level, b, window, m, s2, w)
 }
 
 pitch_roll_Cpp <- function(G) {
-    .Call(`_imuCalibration_pitch_roll_Cpp`, G)
+    .Call(`_imuAnalysis_pitch_roll_Cpp`, G)
 }
 
 tilt_angles_Cpp <- function(G, rad) {
-    .Call(`_imuCalibration_tilt_angles_Cpp`, G, rad)
+    .Call(`_imuAnalysis_tilt_angles_Cpp`, G, rad)
 }
 
 convolve_2d_tricks_Cpp <- function(sample, kernel) {
-    .Call(`_imuCalibration_convolve_2d_tricks_Cpp`, sample, kernel)
+    .Call(`_imuAnalysis_convolve_2d_tricks_Cpp`, sample, kernel)
 }
 
 comb_Cpp <- function(N, K) {
-    invisible(.Call(`_imuCalibration_comb_Cpp`, N, K))
+    invisible(.Call(`_imuAnalysis_comb_Cpp`, N, K))
 }
 
 matrix_subset_col_Cpp <- function(x, y) {
-    .Call(`_imuCalibration_matrix_subset_col_Cpp`, x, y)
+    .Call(`_imuAnalysis_matrix_subset_col_Cpp`, x, y)
 }
 
 matrix_subset_row_Cpp <- function(x, y) {
-    .Call(`_imuCalibration_matrix_subset_row_Cpp`, x, y)
+    .Call(`_imuAnalysis_matrix_subset_row_Cpp`, x, y)
 }
 
 leakCpp <- function(x, rho) {
-    .Call(`_imuCalibration_leakCpp`, x, rho)
+    .Call(`_imuAnalysis_leakCpp`, x, rho)
 }
 

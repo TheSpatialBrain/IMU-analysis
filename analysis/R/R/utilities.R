@@ -1,50 +1,5 @@
 #' Synchronize Package Metadata, Rcpp Attributes, Documentation, and Build
 #'
-#' Updates `DESCRIPTION` dependencies from source usage, ensures `Rcpp` is
-#' registered under both `LinkingTo` and `Imports`, regenerates `Rcpp` exports
-#' and `roxygen2` documentation, reinstalls the package from the local source
-#' tree, and optionally snapshots the `renv` lockfile when `DESCRIPTION`
-#' changes.
-#'
-#' @param snapshot Logical scalar. If `TRUE` and `DESCRIPTION` changed during
-#'   synchronization, calls [renv::snapshot()] to record the updated
-#'   environment. Defaults to `FALSE`.
-#'
-#' @return Invisibly returns `NULL` after running the synchronization and
-#'   installation steps.
-#'
-#' @details
-#' Intended for interactive maintainer workflows in the package root
-#' (`analysis/R`), not for runtime calls inside package functions. Note that
-#' `attachment::att_amend_desc()`, `desc::desc_set_dep()`, `Rcpp::compileAttributes()`,
-#' `devtools::document()`, and `renv::snapshot()` are called via `::` rather
-#' than declared in `Imports` so runtime package installation stays lean.
-#'
-#' @examples
-#' \dontrun{
-#' sync_project()
-#' sync_project(snapshot = TRUE)
-#' }
-#'
-#' @export
-sync_project <- function(snapshot = FALSE) {
-  before_desc <- paste(readLines("DESCRIPTION", warn = FALSE), collapse = "\n")
-  attachment::att_amend_desc()
-  desc::desc_set_dep("Rcpp", type = "LinkingTo", file = ".")
-  desc::desc_set_dep("Rcpp", type = "Imports", file = ".")
-  after_desc <- paste(readLines("DESCRIPTION", warn = FALSE), collapse = "\n")
-  
-  Rcpp::compileAttributes()
-  devtools::document()
-  devtools::install(build = FALSE, upgrade = FALSE)
-  
-  if (snapshot && !identical(before_desc, after_desc)) {
-    renv::snapshot()
-  }
-}
-
-#' Synchronize Package Metadata, Rcpp Attributes, Documentation, and Build
-#'
 #' Updates `DESCRIPTION` dependencies from source usage while keeping
 #' maintainer/workflow packages out of `Imports`, preserving optional packages
 #' such as `rgl` in `Suggests`, ensuring `Rcpp` is registered under both
@@ -80,7 +35,7 @@ sync_project <- function(snapshot = FALSE) {
 #' }
 #'
 #' @export
-sync_project_new <- function(snapshot = FALSE) {
+sync_project <- function(snapshot = FALSE) {
   dev_pkgs <- c("attachment", "desc", "devtools", "renv")
   optional_pkgs <- c("rgl")
   
@@ -140,7 +95,7 @@ generate_welcome_msg <- function(msg_list = NULL,
                                  host = Sys.info()[["nodename"]],
                                  os = Sys.info()[["sysname"]]) {
   default_lines <- c(
-    "Project name: IMU-calibration",
+    "Project name: IMU-analysis",
     paste0("Welcome at ", format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z"), " on ", host),
     if (!is.null(os) && nzchar(os)) paste0("OS: ", os),
     if (!is.null(path) && nzchar(path)) paste0("Path: ", path)

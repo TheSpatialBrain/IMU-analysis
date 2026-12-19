@@ -21,15 +21,12 @@ options(warn=1)  # Warnings as they occur
   
   # Project path
   ppath <<- normalizePath(getwd(), winslash = "/", mustWork = FALSE)
-
-  # # Common colors for IMU axes
-  xcol <<- "#ff7f0e"; ycol <<- "#2ca02c"; zcol <<- "#1f77b4"
   
   if (file.exists(file.path(ppath, "DESCRIPTION")) &&
-      requireNamespace("imuCalibration", quietly = TRUE)) {
-    suppressPackageStartupMessages(library(imuCalibration))
+      requireNamespace("imuAnalysis", quietly = TRUE)) {
+    suppressPackageStartupMessages(library(imuAnalysis))
     
-    ns <- asNamespace("imuCalibration")
+    ns <- asNamespace("imuAnalysis")
     welcome_fn <- get0("generate_welcome_msg", envir = ns, mode = "function")
     if (is.function(welcome_fn)) {
       welcome_fn(

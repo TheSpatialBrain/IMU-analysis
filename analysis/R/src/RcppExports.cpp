@@ -12,7 +12,7 @@ Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 
 // findblocksCpp
 List findblocksCpp(IntegerVector x);
-RcppExport SEXP _imuCalibration_findblocksCpp(SEXP xSEXP) {
+RcppExport SEXP _imuAnalysis_findblocksCpp(SEXP xSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -23,7 +23,7 @@ END_RCPP
 }
 // convolveCpp
 NumericVector convolveCpp(NumericVector a, NumericVector b);
-RcppExport SEXP _imuCalibration_convolveCpp(SEXP aSEXP, SEXP bSEXP) {
+RcppExport SEXP _imuAnalysis_convolveCpp(SEXP aSEXP, SEXP bSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -35,7 +35,7 @@ END_RCPP
 }
 // recurtimeCpp
 List recurtimeCpp(NumericVector spike1, NumericVector spike2);
-RcppExport SEXP _imuCalibration_recurtimeCpp(SEXP spike1SEXP, SEXP spike2SEXP) {
+RcppExport SEXP _imuAnalysis_recurtimeCpp(SEXP spike1SEXP, SEXP spike2SEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -47,7 +47,7 @@ END_RCPP
 }
 // ampvstimeCpp
 NumericVector ampvstimeCpp(NumericVector st, NumericVector sa, NumericVector tv);
-RcppExport SEXP _imuCalibration_ampvstimeCpp(SEXP stSEXP, SEXP saSEXP, SEXP tvSEXP) {
+RcppExport SEXP _imuAnalysis_ampvstimeCpp(SEXP stSEXP, SEXP saSEXP, SEXP tvSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -60,7 +60,7 @@ END_RCPP
 }
 // crosscorrCpp
 List crosscorrCpp(NumericVector spike1, NumericVector spike2, double window, double binsize);
-RcppExport SEXP _imuCalibration_crosscorrCpp(SEXP spike1SEXP, SEXP spike2SEXP, SEXP windowSEXP, SEXP binsizeSEXP) {
+RcppExport SEXP _imuAnalysis_crosscorrCpp(SEXP spike1SEXP, SEXP spike2SEXP, SEXP windowSEXP, SEXP binsizeSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -74,7 +74,7 @@ END_RCPP
 }
 // CtaCpp
 List CtaCpp(IntegerVector t, NumericVector b, IntegerVector window, NumericVector m, NumericVector s2, NumericVector w);
-RcppExport SEXP _imuCalibration_CtaCpp(SEXP tSEXP, SEXP bSEXP, SEXP windowSEXP, SEXP mSEXP, SEXP s2SEXP, SEXP wSEXP) {
+RcppExport SEXP _imuAnalysis_CtaCpp(SEXP tSEXP, SEXP bSEXP, SEXP windowSEXP, SEXP mSEXP, SEXP s2SEXP, SEXP wSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -90,7 +90,7 @@ END_RCPP
 }
 // mCtaCpp
 List mCtaCpp(IntegerVector t, IntegerVector level, NumericVector b, IntegerVector window, NumericVector m, NumericVector s2, NumericVector w);
-RcppExport SEXP _imuCalibration_mCtaCpp(SEXP tSEXP, SEXP levelSEXP, SEXP bSEXP, SEXP windowSEXP, SEXP mSEXP, SEXP s2SEXP, SEXP wSEXP) {
+RcppExport SEXP _imuAnalysis_mCtaCpp(SEXP tSEXP, SEXP levelSEXP, SEXP bSEXP, SEXP windowSEXP, SEXP mSEXP, SEXP s2SEXP, SEXP wSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -107,7 +107,7 @@ END_RCPP
 }
 // pitch_roll_Cpp
 NumericVector pitch_roll_Cpp(NumericVector G);
-RcppExport SEXP _imuCalibration_pitch_roll_Cpp(SEXP GSEXP) {
+RcppExport SEXP _imuAnalysis_pitch_roll_Cpp(SEXP GSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -118,7 +118,7 @@ END_RCPP
 }
 // tilt_angles_Cpp
 NumericMatrix tilt_angles_Cpp(NumericMatrix G, bool rad);
-RcppExport SEXP _imuCalibration_tilt_angles_Cpp(SEXP GSEXP, SEXP radSEXP) {
+RcppExport SEXP _imuAnalysis_tilt_angles_Cpp(SEXP GSEXP, SEXP radSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -130,7 +130,7 @@ END_RCPP
 }
 // convolve_2d_tricks_Cpp
 NumericMatrix convolve_2d_tricks_Cpp(NumericMatrix sample, NumericMatrix kernel);
-RcppExport SEXP _imuCalibration_convolve_2d_tricks_Cpp(SEXP sampleSEXP, SEXP kernelSEXP) {
+RcppExport SEXP _imuAnalysis_convolve_2d_tricks_Cpp(SEXP sampleSEXP, SEXP kernelSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -142,7 +142,7 @@ END_RCPP
 }
 // comb_Cpp
 void comb_Cpp(int N, int K);
-RcppExport SEXP _imuCalibration_comb_Cpp(SEXP NSEXP, SEXP KSEXP) {
+RcppExport SEXP _imuAnalysis_comb_Cpp(SEXP NSEXP, SEXP KSEXP) {
 BEGIN_RCPP
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< int >::type N(NSEXP);
@@ -153,7 +153,7 @@ END_RCPP
 }
 // matrix_subset_col_Cpp
 Rcpp::NumericMatrix matrix_subset_col_Cpp(Rcpp::NumericMatrix x, Rcpp::IntegerVector y);
-RcppExport SEXP _imuCalibration_matrix_subset_col_Cpp(SEXP xSEXP, SEXP ySEXP) {
+RcppExport SEXP _imuAnalysis_matrix_subset_col_Cpp(SEXP xSEXP, SEXP ySEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -165,7 +165,7 @@ END_RCPP
 }
 // matrix_subset_row_Cpp
 Rcpp::NumericMatrix matrix_subset_row_Cpp(Rcpp::NumericMatrix x, Rcpp::IntegerVector y);
-RcppExport SEXP _imuCalibration_matrix_subset_row_Cpp(SEXP xSEXP, SEXP ySEXP) {
+RcppExport SEXP _imuAnalysis_matrix_subset_row_Cpp(SEXP xSEXP, SEXP ySEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -177,7 +177,7 @@ END_RCPP
 }
 // leakCpp
 Rcpp::NumericVector leakCpp(Rcpp::NumericVector x, double rho);
-RcppExport SEXP _imuCalibration_leakCpp(SEXP xSEXP, SEXP rhoSEXP) {
+RcppExport SEXP _imuAnalysis_leakCpp(SEXP xSEXP, SEXP rhoSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -189,24 +189,24 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_imuCalibration_findblocksCpp", (DL_FUNC) &_imuCalibration_findblocksCpp, 1},
-    {"_imuCalibration_convolveCpp", (DL_FUNC) &_imuCalibration_convolveCpp, 2},
-    {"_imuCalibration_recurtimeCpp", (DL_FUNC) &_imuCalibration_recurtimeCpp, 2},
-    {"_imuCalibration_ampvstimeCpp", (DL_FUNC) &_imuCalibration_ampvstimeCpp, 3},
-    {"_imuCalibration_crosscorrCpp", (DL_FUNC) &_imuCalibration_crosscorrCpp, 4},
-    {"_imuCalibration_CtaCpp", (DL_FUNC) &_imuCalibration_CtaCpp, 6},
-    {"_imuCalibration_mCtaCpp", (DL_FUNC) &_imuCalibration_mCtaCpp, 7},
-    {"_imuCalibration_pitch_roll_Cpp", (DL_FUNC) &_imuCalibration_pitch_roll_Cpp, 1},
-    {"_imuCalibration_tilt_angles_Cpp", (DL_FUNC) &_imuCalibration_tilt_angles_Cpp, 2},
-    {"_imuCalibration_convolve_2d_tricks_Cpp", (DL_FUNC) &_imuCalibration_convolve_2d_tricks_Cpp, 2},
-    {"_imuCalibration_comb_Cpp", (DL_FUNC) &_imuCalibration_comb_Cpp, 2},
-    {"_imuCalibration_matrix_subset_col_Cpp", (DL_FUNC) &_imuCalibration_matrix_subset_col_Cpp, 2},
-    {"_imuCalibration_matrix_subset_row_Cpp", (DL_FUNC) &_imuCalibration_matrix_subset_row_Cpp, 2},
-    {"_imuCalibration_leakCpp", (DL_FUNC) &_imuCalibration_leakCpp, 2},
+    {"_imuAnalysis_findblocksCpp", (DL_FUNC) &_imuAnalysis_findblocksCpp, 1},
+    {"_imuAnalysis_convolveCpp", (DL_FUNC) &_imuAnalysis_convolveCpp, 2},
+    {"_imuAnalysis_recurtimeCpp", (DL_FUNC) &_imuAnalysis_recurtimeCpp, 2},
+    {"_imuAnalysis_ampvstimeCpp", (DL_FUNC) &_imuAnalysis_ampvstimeCpp, 3},
+    {"_imuAnalysis_crosscorrCpp", (DL_FUNC) &_imuAnalysis_crosscorrCpp, 4},
+    {"_imuAnalysis_CtaCpp", (DL_FUNC) &_imuAnalysis_CtaCpp, 6},
+    {"_imuAnalysis_mCtaCpp", (DL_FUNC) &_imuAnalysis_mCtaCpp, 7},
+    {"_imuAnalysis_pitch_roll_Cpp", (DL_FUNC) &_imuAnalysis_pitch_roll_Cpp, 1},
+    {"_imuAnalysis_tilt_angles_Cpp", (DL_FUNC) &_imuAnalysis_tilt_angles_Cpp, 2},
+    {"_imuAnalysis_convolve_2d_tricks_Cpp", (DL_FUNC) &_imuAnalysis_convolve_2d_tricks_Cpp, 2},
+    {"_imuAnalysis_comb_Cpp", (DL_FUNC) &_imuAnalysis_comb_Cpp, 2},
+    {"_imuAnalysis_matrix_subset_col_Cpp", (DL_FUNC) &_imuAnalysis_matrix_subset_col_Cpp, 2},
+    {"_imuAnalysis_matrix_subset_row_Cpp", (DL_FUNC) &_imuAnalysis_matrix_subset_row_Cpp, 2},
+    {"_imuAnalysis_leakCpp", (DL_FUNC) &_imuAnalysis_leakCpp, 2},
     {NULL, NULL, 0}
 };
 
-RcppExport void R_init_imuCalibration(DllInfo *dll) {
+RcppExport void R_init_imuAnalysis(DllInfo *dll) {
     R_registerRoutines(dll, NULL, CallEntries, NULL, NULL);
     R_useDynamicSymbols(dll, FALSE);
 }

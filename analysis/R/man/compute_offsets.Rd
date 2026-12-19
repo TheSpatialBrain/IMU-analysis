@@ -8,13 +8,18 @@ compute_offsets(
   fname,
   zs = 5,
   excl = 5,
-  stretch = F,
-  verbose = T,
+  stretch = FALSE,
+  verbose = TRUE,
   dest = NULL,
+  xcol = "#ff7f0e",
+  ycol = "#2ca02c",
+  zcol = "#1f77b4",
   ...
 )
 }
 \arguments{
+\item{fname}{Character string. Full path to the IMU data file to analyze.}
+
 \item{zs}{Numeric (default = 5). Multiplier applied to the half-width at
 half-maximum of the angular velocity distribution to compute the immobility
 threshold.}
@@ -30,13 +35,21 @@ compute offsets only.}
 messages during computation.}
 
 \item{dest}{Character string (optional, default = \code{NULL}). File path
-where the resulting offset matrix should be saved using \code{utils::write.table}.}
+where the resulting offset matrix should be saved using
+\code{utils::write.table}.}
+
+\item{xcol}{Character string. Line color for the X-axis acceleration trace in
+the diagnostic plot (default = \code{"#ff7f0e"}).}
+
+\item{ycol}{Character string. Line color for the Y-axis acceleration trace in
+the diagnostic plot (default = \code{"#2ca02c"}).}
+
+\item{zcol}{Character string. Line color for the Z-axis acceleration trace in
+the diagnostic plot (default = \code{"#1f77b4"}).}
 
 \item{...}{Additional arguments passed to \code{\link{load_imu}}. These can be
 used to override the accelerometer range (\code{ra}), gyroscope range
 (\code{rg}), or sampling frequency (\code{sf}).}
-
-\item{imu}{Character string. Full path to the IMU data file to analyze.}
 }
 \value{
 A numeric matrix with two rows:
@@ -64,9 +77,9 @@ threshold are identified as immobility periods, from which a margin
 (\code{excl}\%) is excluded.
 
 Gyroscope offsets are computed as the mean values of the gyroscope channels
-during immobility. Accelerometer offsets are estimated either as means
-(\code{stretch = FALSE}) or using an optimization procedure that can also
-include stretch factors (\code{stretch = TRUE}).
+during immobility. Accelerometer offsets are estimated either via numerical
+optimization of the bias vector (\code{stretch = FALSE}) or jointly with
+axis-specific stretch factors (\code{stretch = TRUE}).
 
 If range values (\code{ra}, \code{rg}) or sampling frequency (\code{sf}) are
 not provided through the ellipsis and the IMU file contains a header, they

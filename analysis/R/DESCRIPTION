@@ -1,9 +1,10 @@
-Package: imuCalibration
-Title: IMU Calibration Utilities
+Package: imuAnalysis
+Title: IMU Analysis Utilities
 Version: 0.1.0
 Authors@R: 
     person("Guillaume", "Dugué", , "guillaume.dugue@cnrs.fr", role = c("aut", "cre"))
-Description: R scripts and analysis pipelines for IMU calibration.
+Description: R scripts and pipelines for IMU data calibration and
+    analysis.
 License: MIT + file LICENSE
 Imports:
     dygraphs,

@@ -262,3 +262,12 @@ load_default_args <- function(fun,keepfirst=T) {
     }
   }
 }
+
+herr <- function(msg,eh=c('return','stop')) {
+  if(eh=='stop') stop(msg)
+  if(eh=='return') {
+    # cat(msg,'\n',sep='')
+    message(msg)
+    do.call(return,list(NULL),envir=parent.frame())
+  }
+}

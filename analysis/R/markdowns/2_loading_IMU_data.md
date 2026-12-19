@@ -47,7 +47,7 @@ Use `load_imu()` to import IMU data from MPTek text files. The function:
 6. Returns the data as a multivariate time series, with acceleration (`ax`, `ay`, `az`) in $g$, angular velocity (`gx`, `gy`, `gz`) in $\text{deg/s}$, and temperature (`temp`) in $^\circ\text{C}$.
   
 ``` R
-fname <- "~/Git/IMU-calibration/data/calibration_data.txt"
+fname <- "~/Git/IMU-analysis/data/calibration_data.txt"
 imu <- load_imu(fname)
 head(imu)
 ```

@@ -1,12 +1,5 @@
 # Computing offsets
 
-## Contents
-- [1. Glossary](#1-glossary)
-- [2. Offset computation](#2-offset-computation)
-  - [2.1 Data file](#21-data-file)
-  - [2.2 Compute offsets](#22-compute-offsets)
-  - [2.3 Graphical output](#23-graphical-output)
-
 ## 1. Glossary
 
 - **ADC (Analog-to-Digital Converter):** Hardware circuitry that converts continuous analog signals (such as internal sensor voltages) into discrete digital counts.

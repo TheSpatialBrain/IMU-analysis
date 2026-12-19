@@ -5,6 +5,8 @@ from imu_utilities.utilities import find_blocks
 from imu_utilities.utilities import find_block_bounds
 
 
+
+
 def test_multiple_contiguous_blocks():
     res = find_blocks([1, 2, 3, 6, 7])
     assert res["nblocks"] == 2

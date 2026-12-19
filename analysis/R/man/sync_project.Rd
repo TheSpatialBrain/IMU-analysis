@@ -8,26 +8,31 @@ sync_project(snapshot = FALSE)
 }
 \arguments{
 \item{snapshot}{Logical scalar. If \code{TRUE} and \code{DESCRIPTION} changed during
-synchronization, calls \code{\link[renv:snapshot]{renv::snapshot()}} to record the updated
-environment. Defaults to \code{FALSE}.}
+synchronization, calls \code{\link[renv:snapshot]{renv::snapshot()}} with \code{type = "explicit"} and
+\code{prompt = FALSE} to record the updated environment. Defaults to \code{FALSE}.}
 }
 \value{
 Invisibly returns \code{NULL} after running the synchronization and
 installation steps.
 }
 \description{
-Updates \code{DESCRIPTION} dependencies from source usage, ensures \code{Rcpp} is
-registered under both \code{LinkingTo} and \code{Imports}, regenerates \code{Rcpp} exports
-and \code{roxygen2} documentation, reinstalls the package from the local source
-tree, and optionally snapshots the \code{renv} lockfile when \code{DESCRIPTION}
+Updates \code{DESCRIPTION} dependencies from source usage while keeping
+maintainer/workflow packages out of \code{Imports}, preserving optional packages
+such as \code{rgl} in \code{Suggests}, ensuring \code{Rcpp} is registered under both
+\code{LinkingTo} and \code{Imports}, regenerating \code{Rcpp} exports and \code{roxygen2}
+documentation, unloading any active \code{imuAnalysis} namespace before
+reinstalling from the local source tree without \code{pak} dependency checks,
+and optionally snapshotting an explicit \code{renv} lockfile when \code{DESCRIPTION}
 changes.
 }
 \details{
 Intended for interactive maintainer workflows in the package root
-(\code{analysis/R}), not for runtime calls inside package functions. Note that
-\code{attachment::att_amend_desc()}, \code{desc::desc_set_dep()}, \code{Rcpp::compileAttributes()},
-\code{devtools::document()}, and \code{renv::snapshot()} are called via \code{::} rather
-than declared in \code{Imports} so runtime package installation stays lean.
+(\code{analysis/R}), not for runtime calls inside package functions. Maintainer
+helpers (\code{attachment}, \code{desc}, \code{devtools}, \code{renv}) are ignored during
+\code{attachment::att_amend_desc()} and removed from \code{Imports} so runtime
+installation on fresh machines stays lean, while \code{rgl} is kept in
+\code{Suggests}. \code{devtools::install()} is called with \code{dependencies = FALSE} to
+avoid \code{pak} system-package prompts during local rebuilds.
 }
 \examples{
 \dontrun{
@@ -35,4 +40,8 @@ sync_project()
 sync_project(snapshot = TRUE)
 }
 
+}
+\seealso{
+\code{\link[attachment:att_amend_desc]{attachment::att_amend_desc()}}, \code{\link[Rcpp:compileAttributes]{Rcpp::compileAttributes()}},
+\code{\link[devtools:document]{devtools::document()}}, \code{\link[devtools:install]{devtools::install()}}, \code{\link[renv:snapshot]{renv::snapshot()}}
 }

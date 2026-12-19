@@ -628,7 +628,7 @@ plot_imu_dg <- function(data,
   hght <- current_size[2]
   
   # css file for dygraph rendering
-  cssfile <- system.file("css", "legend.css", package = "imuCalibration")
+  cssfile <- system.file("css", "legend.css", package = "imuAnalysis")
   if (!nzchar(cssfile) && file.exists(file.path("inst", "css", "legend.css"))) {
     cssfile <- file.path("inst", "css", "legend.css")
   }

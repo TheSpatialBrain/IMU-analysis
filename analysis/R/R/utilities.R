@@ -4,7 +4,7 @@
 #' maintainer/workflow packages out of `Imports`, preserving optional packages
 #' such as `rgl` in `Suggests`, ensuring `Rcpp` is registered under both
 #' `LinkingTo` and `Imports`, regenerating `Rcpp` exports and `roxygen2`
-#' documentation, unloading any active `imuCalibration` namespace before
+#' documentation, unloading any active `imuAnalysis` namespace before
 #' reinstalling from the local source tree without `pak` dependency checks,
 #' and optionally snapshotting an explicit `renv` lockfile when `DESCRIPTION`
 #' changes.
@@ -64,11 +64,11 @@ sync_project <- function(snapshot = FALSE) {
   Rcpp::compileAttributes()
   devtools::document()
   
-  if ("package:imuCalibration" %in% search()) {
-    try(detach("package:imuCalibration", unload = TRUE, character.only = TRUE), silent = TRUE)
+  if ("package:imuAnalysis" %in% search()) {
+    try(detach("package:imuAnalysis", unload = TRUE, character.only = TRUE), silent = TRUE)
   }
-  if (isNamespaceLoaded("imuCalibration")) {
-    try(unloadNamespace("imuCalibration"), silent = TRUE)
+  if (isNamespaceLoaded("imuAnalysis")) {
+    try(unloadNamespace("imuAnalysis"), silent = TRUE)
   }
   
   devtools::install(build = FALSE, upgrade = FALSE, dependencies = FALSE)

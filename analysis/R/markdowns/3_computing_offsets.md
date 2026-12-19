@@ -1,21 +1,31 @@
 # Computing offsets
 
 ## Contents
-- [1. Offset computation](#1-offset-computation)
-  - [1.1 Data file](#11-data-file)
-  - [1.2 Compute offsets](#12-compute-offsets)
-  - [1.3 Graphical output](#13-graphical-output)
+- [1. Glossary](#1-glossary)
+- [2. Offset computation](#2-offset-computation)
+  - [2.1 Data file](#21-data-file)
+  - [2.2 Compute offsets](#22-compute-offsets)
+  - [2.3 Graphical output](#23-graphical-output)
 
-## 1. Offset computation
+## 1. Glossary
 
-### 1.1 Data file
+- **ADC (Analog-to-Digital Converter):** Hardware circuitry that converts continuous analog signals (such as internal sensor voltages) into discrete digital counts.
+- **IMU (Inertial Measurement Unit):** An electronic sensor package that measures motion—typically combining a 3-axis accelerometer (linear acceleration) and a 3-axis gyroscope (angular velocity), and often a 3-axis magnetometer (magnetic field).
+- **Offset (Bias):** A systematic additive error present in a sensor channel under ideal reference conditions (zero rotation rate for a gyroscope; nominal gravity norm for an accelerometer).
+- **PDF (Portable Document Format):** File format used here for the diagnostic plots generated during offset estimation.
+- **RF (Reference Frame):** A coordinate system (origin and three orthogonal axes) used to express positions, orientations, accelerations, and rotations.
+- **Scale factor (Stretch):** A multiplicative gain error that stretches or compresses a sensor axis relative to its nominal physical unit (for example, $g$ or $\text{deg/s}$).
+
+## 2. Offset computation
+
+### 2.1 Data file
 
 - See [`1_math_framework.md`](../../docs/1_math_framework.md) for the gravity-norm calibration model and derivations.
 - See [`2_acquiring_IMU_calibration_data.md`](../../docs/2_acquiring_IMU_calibration_data.md) for the warm-up and multi-orientation recording protocol.
 
-### 1.2 Compute offsets
+### 2.2 Compute offsets
 
-`compute_offsets()` calls `load_imu()` with `remap = FALSE`, so all estimates are computed in the native (unmapped) sensor reference frame (RF) before any coordinate remapping or axis inversion. It loads an unmapped IMU recording, detects stationary intervals from the gyroscope speed distribution, estimates gyroscope biases by averaging across those intervals, and fits accelerometer biases (and optionally axis stretch factors) by numerical optimization against the gravity norm while saving a diagnostic PDF and an optional offset table.
+`compute_offsets()` calls `load_imu()` with `remap = FALSE`, so all estimates are computed in the native (unmapped) sensor RF before any coordinate remapping or axis inversion. It loads an unmapped IMU recording, detects stationary intervals from the gyroscope speed distribution, estimates gyroscope biases by averaging across those intervals, and fits accelerometer biases (and optionally axis stretch factors) by numerical optimization against the gravity norm while saving a diagnostic PDF and an optional offset table.
 
 Step-by-step workflow of `compute_offsets()`:
 
@@ -43,7 +53,7 @@ acc 0.02584859  0.01880474 -0.0287729
 gyr 2.67415578 -0.31763037  7.8553424
 ```
 
-### 1.3 Graphical output
+### 2.3 Graphical output
 
 `compute_offsets()` saves a `.pdf` file containing a graphical report of the offset computation process:
 

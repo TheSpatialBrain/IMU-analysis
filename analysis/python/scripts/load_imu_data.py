@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import math
 import re
 import warnings
@@ -277,18 +279,41 @@ def load_imu(
     remap: bool = True,
     verbose: bool = True,
 ) -> pd.DataFrame:
-    """Load, preprocess, and optionally remap raw MPTek IMU ASCII data into a time-indexed DataFrame.
+    """Load, preprocess, and optionally remap raw MPTek IMU ASCII data into a DataFrame.
 
-    Follows the 9-stage pipeline:
-      1. Parameter initialization and file check
-      2. Optional header parsing via `parse_imu_header`
-      3. Raw tabular data import
-      4. Frame-counter gap detection, linear interpolation (`V2:V11`), and ZOH (`V12:V19`)
-      5. Channel subsetting (dropping frame counter `V1`, keeping columns 2..8 + zero `sync`)
-      6. Physical unit scaling (`g` and `deg/s`)
-      7. Baseline diagnostics and temperature conversion (`T = ADC / 333.87 + 21`)
-      8. Optional `+pi/4` Z-axis rotation and `invmat` remapping into the head frame
-      9. Time-index attachment (`time` starting at `0.0` with step `1.0 / sf`)
+    Ingests raw Inertial Measurement Unit (IMU) ASCII data acquired via MPTek
+    software, parses optional header metadata, checks frame-counter continuity
+    with gap interpolation, scales accelerometer and gyroscope channels to physical
+    units, converts temperature to degrees Celsius, and optionally remaps
+    sensor axes into a head-centered reference frame.
+
+    Parameters
+    ----------
+    fname : str or Path
+        Full file path to the raw IMU ASCII data file.
+    ra : float, optional
+        Full-scale accelerometer measurement range (±g). Defaults to ``2.0`` if
+        omitted and no header provides it. Explicit values override header metadata.
+    rg : float, optional
+        Full-scale gyroscope measurement range (±deg/s). Defaults to ``1000.0`` if
+        omitted and no header provides it. Explicit values override header metadata.
+    sf : float, optional
+        Sampling frequency (Hz). Defaults to ``300.0`` if omitted and no header
+        provides it. Explicit values override header metadata.
+    remap : bool, default=True
+        If ``True``, applies a ``+pi/4`` (+45 deg) counter-clockwise rotation
+        about the Z-axis followed by ``invmat`` to map sensor axes into the head
+        anatomical reference frame (+x: anterior/nose, +y: lateral/left ear,
+        +z: dorsal/upward).
+    verbose : bool, default=True
+        If ``True``, prints execution milestones, integrity alerts, and baseline
+        diagnostics.
+
+    Returns
+    -------
+    pd.DataFrame
+        Time-indexed DataFrame starting at ``time = 0.0`` with step ``1.0 / sf``
+        and columns ``["time", "ax", "ay", "az", "gx", "gy", "gz", "temp"]``.
     """
     # ---------------------------------------------------------------------- #
     # 1. Parameter Initialization
@@ -369,7 +394,6 @@ def load_imu(
         skiprows=skip_rows,
         engine="python",
     )
-    # Match R's V1, V2, ... column naming
     raw_df.columns = [f"V{i + 1}" for i in range(raw_df.shape[1])]
 
     # ---------------------------------------------------------------------- #
@@ -398,7 +422,10 @@ def load_imu(
 
         full_counter = np.arange(frame_counter[0], frame_counter[-1] + 1, step=1)
         existing_set = set(frame_counter.tolist())
-        mcv = np.array([c for c in full_counter if c not in existing_set], dtype=frame_counter.dtype)
+        mcv = np.array(
+            [c for c in full_counter if c not in existing_set],
+            dtype=frame_counter.dtype,
+        )
 
         missing_df = pd.DataFrame(np.nan, index=range(len(mcv)), columns=raw_df.columns)
         missing_df["V1"] = mcv
@@ -409,7 +436,6 @@ def load_imu(
             .reset_index(drop=True)
         )
 
-        # Indices of rows corresponding to missing frame counter values
         mcv_set = set(mcv.tolist())
         w = raw_df.index[raw_df["V1"].isin(mcv_set)].to_numpy()
         x_vals = raw_df["V1"].to_numpy(dtype=float)
@@ -422,7 +448,7 @@ def load_imu(
             if np.any(valid):
                 raw_df.loc[w, col] = np.interp(x_vals[w], x_vals[valid], y_vals[valid])
 
-        # Zero-order hold (sample and hold) for digital/sync columns V12..V19
+        # Zero-order hold for digital/sync columns V12..V19
         zoh_cols = [f"V{i}" for i in range(12, 20) if f"V{i}" in raw_df.columns]
         if zoh_cols:
             for idx in w:
@@ -434,11 +460,10 @@ def load_imu(
     # ---------------------------------------------------------------------- #
     if verbose:
         print("\n=== Channel Subsetting ===")
-        print("Extracting Acc/Gyr/Temp/sync channels and dropping frame counter.")
+        print("Extracting Acc/Gyr/Temp channels and dropping frame counter.")
 
-    # R columns 2:8 (0-based indices 1:8) + zero-filled sync column
+    # R columns 2:8 (0-based indices 1:8): ax, ay, az, gx, gy, gz, raw temp
     sub_df = raw_df.iloc[:, 1:8].copy()
-    sub_df["sync_pad"] = 0.0
 
     # ---------------------------------------------------------------------- #
     # 6. Physical Unit Scaling (LSB -> Real Units)
@@ -458,11 +483,21 @@ def load_imu(
 
         ae_rows = cfg.loc[cfg["item"] == "Acc encoding", "value"]
         ge_rows = cfg.loc[cfg["item"] == "Gyr encoding", "value"]
-        ae = float(ae_rows.iloc[0]) if not ae_rows.empty and pd.notna(ae_rows.iloc[0]) else float(2**15)
-        ge = float(ge_rows.iloc[0]) if not ge_rows.empty and pd.notna(ge_rows.iloc[0]) else float(2**15)
+        ae = (
+            float(ae_rows.iloc[0])
+            if not ae_rows.empty and pd.notna(ae_rows.iloc[0])
+            else float(2**15)
+        )
+        ge = (
+            float(ge_rows.iloc[0])
+            if not ge_rows.empty and pd.notna(ge_rows.iloc[0])
+            else float(2**15)
+        )
 
         if missing_sf:
-            freq_mask = cfg["item"].astype(str).str.contains(r"^.*freq.*$", regex=True, na=False)
+            freq_mask = (
+                cfg["item"].astype(str).str.contains(r"^.*freq.*$", regex=True, na=False)
+            )
             freq_rows = cfg.loc[freq_mask, "value"]
             if freq_rows.empty or pd.isna(freq_rows.iloc[0]):
                 raise ValueError("Acquisition frequency missing from header.")
@@ -476,11 +511,11 @@ def load_imu(
     print(f"Sampling frequency:       {sf_val:g} Hz")
 
     scale_factors = np.array(
-        [ra_val / ae] * 3 + [rg_val / ge] * 3 + [1.0, 1.0],
+        [ra_val / ae] * 3 + [rg_val / ge] * 3 + [1.0],
         dtype=float,
     )
     scaled_arr = sub_df.to_numpy(dtype=float) * scale_factors
-    data = pd.DataFrame(scaled_arr, columns=[*acc_cols, *gyr_cols, "temp", "sync"])
+    data = pd.DataFrame(scaled_arr, columns=[*acc_cols, *gyr_cols, "temp"])
 
     # ---------------------------------------------------------------------- #
     # 7. Diagnostic Logging & Unit Conversions
@@ -499,7 +534,6 @@ def load_imu(
 
     # T (°C) = (Raw_Temp / Sensitivity) + Room_Temp_Offset
     data["temp"] = data["temp"] / 333.87 + 21.0
-    data["sync"] = data["sync"].astype(int)
 
     # ---------------------------------------------------------------------- #
     # 8. Reference Frame Alignment (Optional)
@@ -511,11 +545,8 @@ def load_imu(
         acc_rot = rotate_V_CCW_about_z(data[acc_cols], math.pi / 4.0)
         gyr_rot = rotate_V_CCW_about_z(data[gyr_cols], math.pi / 4.0)
 
-        acc_head = apply_invmatrix(acc_rot, invmat)
-        gyr_head = apply_invmatrix(gyr_rot, invmat)
-
-        data[acc_cols] = acc_head
-        data[gyr_cols] = gyr_head
+        data[acc_cols] = apply_invmatrix(acc_rot, invmat)
+        data[gyr_cols] = apply_invmatrix(gyr_rot, invmat)
 
     # ---------------------------------------------------------------------- #
     # 9. Final Formatting & Time Series Output

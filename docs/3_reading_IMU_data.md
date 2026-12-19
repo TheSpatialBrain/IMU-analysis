@@ -1,25 +1,5 @@
 # Reading IMU data
 
-## Contents
-
-- [1. Abbreviations](#1-abbreviations)
-- [2. (M)IMU parameters](#2-mimu-parameters)
-  - [2.1 About ADC encoding depth](#21-about-adc-encoding-depth)
-  - [2.2 Main parameters](#22-main-parameters)
-  - [2.3 Importance of header metadata](#23-importance-of-header-metadata)
-- [3. Coordinate frame transformations](#3-coordinate-frame-transformations)
-  - [3.1 Coordinate and rotation conventions](#31-coordinate-and-rotation-conventions)
-  - [3.2 Native sensor axes orientation](#32-native-sensor-axes-orientation)
-  - [3.3 Sensor placement in wireless IMU](#33-sensor-placement-in-wireless-imu)
-  - [3.4 IMU placement on the head](#34-imu-placement-on-the-head)
-  - [3.5 Rotation and axis remapping to the head reference frame](#35-rotation-and-axis-remapping-to-the-head-reference-frame)
-- [4. Loading IMU data: essential steps](#4-loading-imu-data-essential-steps)
-  - [4.1 Scaling raw integer counts to physical units](#41-scaling-raw-integer-counts-to-physical-units)
-  - [4.2 Frame continuity and gap interpolation](#42-frame-continuity-and-gap-interpolation)
-  - [4.3 Reference frame remapping](#43-reference-frame-remapping)
-
----
-
 ## 1. Abbreviations
 
 - **ADC (Analog-to-Digital Converter):** Hardware circuitry that converts continuous analog signals (such as voltages from a thermistor or conditioning stage) into discrete digital counts.

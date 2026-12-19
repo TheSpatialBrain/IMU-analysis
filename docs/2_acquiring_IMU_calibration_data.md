@@ -1,16 +1,5 @@
 # Generating an IMU calibration recording for offset computation
 
-## Contents
-- [1. Overview](#1-overview)
-- [2. Warm-up phase (thermal stabilization)](#2-warm-up-phase-thermal-stabilization)
-- [3. Orientation sampling strategy](#3-orientation-sampling-strategy)
-- [4. Acquisition procedures](#4-acquisition-procedures)
-  - [4.1 Automated two-motor calibration rig](#41-automated-two-motor-calibration-rig)
-  - [4.2 Manual placement / holding protocol](#42-manual-placement--holding-protocol)
-- [5. Quality checklist before saving](#5-quality-checklist-before-saving)
-
----
-
 ## 1. Overview
 
 This procedure describes how to record an IMU data file dedicated to **post-hoc offset (bias) calculation** in the native (unmapped) sensor reference frame (RF). The recording must contain a sequence of static poses separated by transitions so that:

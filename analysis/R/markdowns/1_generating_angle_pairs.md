@@ -1,7 +1,5 @@
 # Two-motor IMU calibration: generating pitch-roll angle pairs
 
----
-
 ## 1. Setup overview
 
 The goal is to drives a **two-motor rig** to orient an **inertial measurement unit (IMU)** across a sequence of static tilt poses so accelerometer offsets (and optionally axis stretch factors) can be estimated from stationary holds.

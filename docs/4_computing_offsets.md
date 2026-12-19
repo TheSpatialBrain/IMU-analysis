@@ -1,14 +1,5 @@
 # Computing offsets
 
-## Contents
-- [1. Glossary and abbreviations](#1-glossary-and-abbreviations)
-- [2. Notes](#2-notes)
-- [3. Origins of sensor offsets](#3-origins-of-sensor-offsets)
-- [4. Gyroscope offsets](#4-gyroscope-offsets)
-- [5. Accelerometer offsets](#5-accelerometer-offsets)
-
----
-
 ## 1. Glossary and abbreviations
 
 - **IMU (Inertial Measurement Unit):** An electronic sensor package that measures motion—typically combining a 3-axis accelerometer (linear acceleration) and a 3-axis gyroscope (angular velocity), and often a 3-axis magnetometer (magnetic field).

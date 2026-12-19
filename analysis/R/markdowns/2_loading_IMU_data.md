@@ -1,7 +1,5 @@
 # Loading IMU data
 
----
-
 ## 1. Data file structure
 
 In this repository, we are using an example data file generated using hardware from [MPTek](https://mptek.fr/).

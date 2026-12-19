@@ -1,9 +1,5 @@
 # Loading IMU data
 
-## Contents
-- [1. Data file structure](#1-data-file-structure)
-- [2. Loading IMU data](#2-loading-imu-data)
-
 ---
 
 ## 1. Data file structure

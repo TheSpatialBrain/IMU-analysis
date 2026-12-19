@@ -1,9 +1,5 @@
 # Two-motor IMU calibration: generating pitch-roll angle pairs
 
-## Contents
-- [1. Overview](#1-setup-overview)
-- [2. Generate a series of pitch-roll angle pairs](#2-generate-a-series-of-pitch-roll-angle-pairs)
-
 ---
 
 ## 1. Setup overview

@@ -1,11 +1,15 @@
 # Computing offsets
 
+---
+
 ## 1. Glossary
 
 - **IMU (Inertial Measurement Unit):** An electronic sensor package that measures motion—typically combining a 3-axis accelerometer (linear acceleration) and a 3-axis gyroscope (angular velocity), and often a 3-axis magnetometer (magnetic field).
 - **Offset (Bias):** A systematic additive error present in a sensor channel under ideal reference conditions (zero rotation rate for a gyroscope; nominal gravity norm for an accelerometer).
 - **RF (Reference Frame):** A coordinate system (origin and three orthogonal axes) used to express positions, orientations, accelerations, and rotations.
 - **Scale factor (Stretch):** A multiplicative gain error that stretches or compresses a sensor axis relative to its nominal physical unit (for example, $g$ or $\text{deg/s}$).
+
+---
 
 ## 2. Offset computation
 

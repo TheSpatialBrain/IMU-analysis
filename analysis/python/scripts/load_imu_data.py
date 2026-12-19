@@ -13,6 +13,58 @@ from scripts.utilities import _format_natural_list
 
 # IMU header ----
 
+def generic_header_reader(
+    fname: str | Path,
+    start_string: str,
+    end_string: str,
+    lmax: int = 50,
+) -> dict[str, Any] | None:
+    """Scan a text file for header lines strictly between `start_string` and `end_string`.
+
+    Reads up to `lmax` lines total across both delimiter searches. Returns `None`
+    if `start_string` is not found within `lmax` lines, or raises `RuntimeError` if
+    `start_string` is found but `end_string` is not reached within `lmax` lines.
+    """
+    hc: list[str] = []
+    rl = " "
+    ln = 1
+    hsf = False
+    hef = False
+
+    with Path(fname).open("r", encoding="utf-8") as con:
+        while rl != start_string and ln <= lmax:
+            line = con.readline()
+            if not line:
+                break
+            rl = line.strip()
+            if rl == start_string:
+                hsf = True
+            ln += 1
+
+        if not hsf:
+            print(f"Header start not found after reading {lmax} lines.")
+            return None
+
+        while rl != end_string and ln <= lmax:
+            line = con.readline()
+            if not line:
+                break
+            rl = line.strip()
+            if rl == end_string:
+                hef = True
+            hc.append(rl)
+            ln += 1
+
+        if not hef:
+            raise RuntimeError(f"Header end not found after reading {lmax} lines.")
+
+    header_content = hc[:-1] if len(hc) > 1 else []
+    return {
+        "header_content": header_content,
+        "header_end_line": ln - 1,
+    }
+
+
 def parse_imu_header(fname: str | Path) -> dict[str, Any] | None:
     """Parse IMU metadata between `HEADER START` and `HEADER END` into a standardized table."""
     header = generic_header_reader(fname, "HEADER START", "HEADER END")

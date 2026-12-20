@@ -235,7 +235,7 @@ def compute_offsets(
     # Detect contiguous immobility blocks (0-based indices)
     low_idx = np.flatnonzero(speeds < immth).astype(np.int64)
     blocks = find_blocks(low_idx)["blocks"] if low_idx.size > 0 else []
-    min_len = int(round(sf))
+    min_len = round(sf)
     blocks = [b for b in blocks if b.size >= min_len]
 
     if not blocks:
@@ -253,8 +253,8 @@ def compute_offsets(
         start_idx = int(b[0])
         end_idx = int(b[-1])
         edge = 1e-2 * excl * (end_idx - start_idx)
-        trim_start = max(0, min(len(data) - 1, int(math.ceil(start_idx + edge))))
-        trim_end = max(trim_start, min(len(data) - 1, int(math.floor(end_idx - edge))))
+        trim_start = max(0, min(len(data) - 1, math.ceil(start_idx + edge)))
+        trim_end = max(trim_start, min(len(data) - 1, math.floor(end_idx - edge)))
         imm_periods.append((trim_start, trim_end))
 
     # Diagnostic figure with 1:3 layout

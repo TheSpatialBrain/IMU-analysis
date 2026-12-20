@@ -8,15 +8,16 @@ Description: R scripts and pipelines for IMU data calibration and
 License: MIT + file LICENSE
 Imports:
     dygraphs,
+    graphics,
     grDevices,
     htmltools,
     stats,
     stringr,
     utils
-Config/roxygen2/version: 8.1.2
-Encoding: UTF-8
-Roxygen: list(markdown = TRUE)
 Suggests: 
     rgl,
     testthat (>= 3.0.0)
+Config/roxygen2/version: 8.1.2
 Config/testthat/edition: 3
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)

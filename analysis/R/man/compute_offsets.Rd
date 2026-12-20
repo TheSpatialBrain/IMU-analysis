@@ -11,6 +11,7 @@ compute_offsets(
   stretch = FALSE,
   verbose = TRUE,
   dest = NULL,
+  plot = TRUE,
   xcol = "#ff7f0e",
   ycol = "#2ca02c",
   zcol = "#1f77b4",
@@ -37,6 +38,9 @@ messages during computation.}
 \item{dest}{Character string (optional, default = \code{NULL}). File path
 where the resulting offset matrix should be saved using
 \code{utils::write.table}.}
+
+\item{plot}{Logical (default = \code{TRUE}). If \code{TRUE}, draw the
+diagnostic figure on the current graphics device. Nothing is saved to disk.}
 
 \item{xcol}{Character string. Line color for the X-axis acceleration trace in
 the diagnostic plot (default = \code{"#ff7f0e"}).}
@@ -68,7 +72,8 @@ recording by detecting periods of immobility. The immobility threshold is
 derived from the angular velocity distribution. For each detected immobility
 period (with an optional safety margin), average sensor values are used to
 compute offsets. Optionally, accelerometer stretch factors can be estimated.
-A diagnostic PDF report with plots is saved alongside the IMU data file.
+If \code{plot = TRUE}, a diagnostic figure is drawn on the current graphics
+device.
 }
 \details{
 The function first loads the IMU file without applying filters or axis
@@ -93,10 +98,10 @@ are read from the header. If no header is available, default values in
 \code{load_imu()} are used. Explicit values passed via \code{...} always
 take precedence.
 
-A PDF file containing a histogram of angular velocities with the computed
-threshold and time series plots of acceleration with immobility periods
-highlighted is generated in the same directory as the IMU file. If a valid
-file path is provided via \code{dest}, the output offset matrix is also
+If \code{plot = TRUE}, a figure showing the angular velocity density with the
+computed threshold and the acceleration time series with immobility periods
+shaded is drawn on the current graphics device (no file is written). If a
+valid file path is provided via \code{dest}, the output offset matrix is
 saved to disk.
 }
 \note{

@@ -1,21 +1,24 @@
-# Installation instructions
+# imuAnalysis (R): installation instructions
+
+`analysis/R` is an R package, **imuAnalysis**, with functions to load IMU recordings (`load_imu()`), compute calibration offsets (`compute_offsets()`) and generate calibration poses (`generate_pitch_roll_poses()`). The walkthroughs in `markdowns/` use it.
+
+Installing takes four steps: install R, get the repository, restore the packages it depends on with `renv`, then install `imuAnalysis` itself.
 
 ## 1. Prerequisites
 
-Install **R** and **RStudio**:
+Install **R** (4.6 or later recommended; the project was set up with R 4.6.2) and an editor: **RStudio** or **Positron**.
 
 * **Windows**
   * Install **R** from [CRAN for Windows](https://cran.r-project.org/bin/windows/base/).
-  * If `renv::restore()` needs to compile any package from source, install **Rtools** matching your R version from [CRAN Rtools](https://cran.r-project.org/bin/windows/Rtools/).
+  * If `renv::restore()` needs to compile a package from source, install **Rtools** matching your R version from [CRAN Rtools](https://cran.r-project.org/bin/windows/Rtools/). `imuAnalysis` itself is pure R and needs no compiler.
 * **macOS**
   * Install **R** from [CRAN for macOS](https://cran.r-project.org/bin/macosx/) (choose the build matching your Mac: Apple Silicon `arm64` or Intel `x86_64`).
   * If a package requires building from source, install Xcode Command Line Tools in Terminal:
     ```bash
     xcode-select --install
     ```
-  * Install **Git** via Homebrew (`brew install git`) or Xcode Command Line Tools.
 * **Linux (Ubuntu / Debian)**
-  * Install **R** via `apt` (or follow [CRAN Ubuntu instructions](https://cran.r-project.org/bin/linux/ubuntu/) for the latest R release):
+  * Install **R** via `apt` (or follow the [CRAN Ubuntu instructions](https://cran.r-project.org/bin/linux/ubuntu/) for the latest R release):
     ```bash
     sudo apt-get update
     sudo apt-get install -y r-base
@@ -24,20 +27,99 @@ Install **R** and **RStudio**:
 
 ---
 
-## 2. Download the repository ZIP and open the project
+## 2. Get the repository and open the R project
 
-1. On the [GitHub repository page](https://github.com/TheSpatialBrain/IMU-analysis/tree/main), click **<> Code** > **Download ZIP** and save the archive locally.
-2. **Extract (unzip) the archive completely** before opening any files—do not run scripts from inside a compressed `.zip` preview window. *(On Windows, extracting to a short local path such as `C:\workshop\` rather than a deep `OneDrive` folder helps avoid path or sync issues.)*
-3. Launch **RStudio**. In the top menu bar, click **File > Open Project...**, browse to the extracted R project folder (`analysis/R`), and select the `.Rproj` file.
-Open the extracted folder and navigate to the R project directory (`analysis/R`).
-4. Confirm `.Rprofile` runs on startup and activates `renv` in the R console.
+1. On the [GitHub repository page](https://github.com/TheSpatialBrain/IMU-analysis/tree/main), click **<> Code** > **Download ZIP** and save the archive locally (or clone the repository with Git).
+2. **Extract (unzip) the archive completely** before opening any files; do not run scripts from inside a compressed `.zip` preview window. *(On Windows, extracting to a short local path such as `C:\workshop\` rather than a deep `OneDrive` folder helps avoid path or sync issues.)*
+3. Open the R project folder, `analysis/R`:
+   * **RStudio:** **File > Open Project...**, then select `analysis/R/R.Rproj`.
+   * **Positron:** **File > Open Folder...**, then select `analysis/R`.
+4. The R console should start in `analysis/R`, and `.Rprofile` activates `renv` there automatically. On the very first start, `renv` may first download and install itself.
 
 ---
 
-## 3. Restore Project Packages with `renv`
+## 3. Restore the project's packages with `renv`
 
 In the R console, run:
 
 ```r
 renv::restore()
 ```
+
+This installs the exact package versions recorded in `renv.lock` into a library private to this project, without touching your other R projects. Answer `y` when asked to proceed. It can take several minutes the first time.
+
+---
+
+## 4. Install the `imuAnalysis` package
+
+Still in the R console, in `analysis/R`, run:
+
+```r
+install.packages(".", repos = NULL, type = "source")
+```
+
+This installs `imuAnalysis` from the local source folder (`"."`) into the project library. In RStudio you can instead use **Build > Install** (or **Install** in the **Build** pane).
+
+Then **restart R** (RStudio: **Session > Restart R**; Positron: **Restart R** in the console toolbar). On startup, `.Rprofile` loads `imuAnalysis` and prints a welcome banner. In any other session, load it with:
+
+```r
+library(imuAnalysis)
+```
+
+---
+
+## 5. Check the installation
+
+```r
+library(imuAnalysis)
+
+# Package help
+help(package = "imuAnalysis")
+
+# Calibration poses: 10 pitch-roll angle pairs
+generate_pitch_roll_poses(10)
+
+# Offsets from the example recording (draws the diagnostic figure)
+offsets <- compute_offsets("../../data/calibration_data.txt", verbose = FALSE)
+offsets
+```
+
+The offsets should be close to:
+
+```console
+      offset.x    offset.y    offset.z
+acc 0.02585335  0.01875557 -0.02240823
+gyr 2.67415578 -0.31763037  7.85534239
+```
+
+To run the package's tests (`tests/testthat/`):
+
+```r
+testthat::test_local()
+```
+
+All tests should pass (`[ FAIL 0 | WARN 0 | SKIP 0 | PASS 24 ]`).
+
+---
+
+## 6. After changing the package code
+
+`library(imuAnalysis)` uses the **installed** copy of the package, so after editing files in `R/`, reinstall it (step 4) and restart R.
+
+**Maintainers:** `dev/sync_project.R` updates `DESCRIPTION`, regenerates the documentation (`man/`, `NAMESPACE`) from the roxygen comments, and reinstalls the package. It is not part of the package, so it also works before `imuAnalysis` is installed:
+
+```r
+source("dev/sync_project.R")
+sync_project()                  # or sync_project(snapshot = TRUE) to also update renv.lock
+```
+
+It needs the packages `attachment`, `desc`, `devtools` and `renv`. `attachment` is not in `renv.lock`; install it once with `install.packages("attachment")`.
+
+---
+
+## 7. Troubleshooting
+
+* **`there is no package called 'imuAnalysis'`:** The package is not installed in this project's library yet. Run step 4 from the `analysis/R` folder, then restart R.
+* **Changes to `R/*.R` have no effect:** Reinstall the package (step 4) and restart R.
+* **3D plots (`plot_fibonacci_sphere()`, `plot_pitch_roll_sequence()`) fail with "Package 'rgl' is required":** `rgl` is optional; install it with `renv::install("rgl")` (it is listed in `renv.lock`, so `renv::restore()` normally installs it).
+* **`renv::restore()` fails to compile a package:** Install the compiler tools listed in step 1 for your system (Rtools on Windows, Xcode Command Line Tools on macOS, `-dev` system libraries on Linux), then run `renv::restore()` again.

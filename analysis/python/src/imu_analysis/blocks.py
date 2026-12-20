@@ -1,3 +1,5 @@
+"""Contiguous-block detection in sorted index arrays (Numba-accelerated)."""
+
 import numpy as np
 from numba import njit
 

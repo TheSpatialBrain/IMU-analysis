@@ -9,32 +9,11 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.patches import Rectangle
-from numba import njit
 from scipy.optimize import least_squares
 from scipy.stats import gaussian_kde
 
-from scripts.load_imu_data import load_imu
-
-
-@njit
-def find_blocks_numba(indices: np.ndarray) -> list[np.ndarray]:
-    """Find contiguous runs (blocks) in a sorted 1D array of sample indices.
-
-    Numba-compiled replacement for `findblocksCpp(which(as < immth))$blocks`.
-    """
-    n = indices.shape[0]
-    blocks: list[np.ndarray] = []
-    if n == 0:
-        return blocks
-
-    start = 0
-    for i in range(1, n):
-        if indices[i] != indices[i - 1] + 1:
-            blocks.append(indices[start:i].copy())
-            start = i
-    blocks.append(indices[start:n].copy())
-    return blocks
-
+from .blocks import find_blocks
+from .io import load_imu
 
 # Accelerometer calibration fit ----
 
@@ -255,7 +234,7 @@ def compute_offsets(
 
     # Detect contiguous immobility blocks (0-based indices)
     low_idx = np.flatnonzero(speeds < immth).astype(np.int64)
-    blocks = find_blocks_numba(low_idx)
+    blocks = find_blocks(low_idx)["blocks"] if low_idx.size > 0 else []
     min_len = int(round(sf))
     blocks = [b for b in blocks if b.size >= min_len]
 

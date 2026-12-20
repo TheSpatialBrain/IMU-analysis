@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from scripts.utilities import _format_natural_list
+from ._utils import _format_natural_list
 
 warnings.simplefilter("always", UserWarning)
 

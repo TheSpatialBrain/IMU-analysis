@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+import warnings
 from pathlib import Path
 from typing import Any
 
@@ -10,7 +11,7 @@ import pandas as pd
 from matplotlib.backends.backend_pdf import PdfPages
 from matplotlib.patches import Rectangle
 from numba import njit
-from scipy.optimize import minimize
+from scipy.optimize import least_squares
 from scipy.stats import gaussian_kde
 
 from scripts.load_imu_data import load_imu
@@ -36,28 +37,138 @@ def find_blocks_numba(indices: np.ndarray) -> list[np.ndarray]:
     return blocks
 
 
-def acc_offset_optim(par: np.ndarray, data: pd.DataFrame | np.ndarray) -> float:
-    """Objective function for accelerometer bias-only optimization.
+# Accelerometer calibration fit ----
 
-    Minimizes sum(|norm(acc - offset) - 1|).
+# Minimum number of immobility periods (holds) required for each model:
+# 3 parameters (offsets only) or 6 parameters (offsets + stretch), plus a margin.
+MIN_HOLDS_OFFSET = 4
+MIN_HOLDS_STRETCH = 9
+
+# An axis whose hold means never reach +COVERAGE_G and -COVERAGE_G (in g) is
+# poorly constrained, especially for its stretch factor.
+COVERAGE_G = 0.8
+
+
+def acc_norm_residuals(par: np.ndarray, avals: np.ndarray) -> np.ndarray:
+    """Per-hold deviation of the calibrated acceleration norm from 1 g.
+
+    `par` holds the offsets `(ox, oy, oz)`, optionally followed by the stretch
+    factors `(sx, sy, sz)`. Each residual is `norm(stretch * (a - offset)) - 1`.
     """
-    arr = data.to_numpy(dtype=float) if isinstance(data, pd.DataFrame) else np.asarray(data, dtype=float)
-    diff = arr - par[:3]
-    norms = np.sqrt(np.sum(diff * diff, axis=1))
-    return float(np.sum(np.abs(norms - 1.0)))
+    stretch = par[3:6] if par.size == 6 else 1.0
+    scaled = stretch * (avals - par[:3])
+    return np.sqrt(np.sum(scaled * scaled, axis=1)) - 1.0
 
 
-def acc_offset_stretch_optim(par: np.ndarray, data: pd.DataFrame | np.ndarray) -> float:
-    """Objective function for joint accelerometer bias and stretch optimization.
+def _acc_norm_jacobian(par: np.ndarray, avals: np.ndarray) -> np.ndarray:
+    """Analytical Jacobian of `acc_norm_residuals()` with respect to `par`."""
+    stretch = par[3:6] if par.size == 6 else np.ones(3)
+    diff = avals - par[:3]
+    scaled = stretch * diff
+    norms = np.sqrt(np.sum(scaled * scaled, axis=1))[:, None]
+    d_offsets = -stretch * scaled / norms
+    if par.size == 3:
+        return d_offsets
+    d_stretch = diff * scaled / norms
+    return np.hstack([d_offsets, d_stretch])
 
-    Minimizes sum(|norm(stretch * (acc - offset)) - 1|).
+
+def _least_squares_step(x0: np.ndarray, avals: np.ndarray, label: str) -> Any:
+    """Run one least-squares fit and raise if it did not converge."""
+    fit = least_squares(acc_norm_residuals, x0, jac=_acc_norm_jacobian, args=(avals,), method="lm")
+    if not fit.success:
+        raise RuntimeError(f"Accelerometer {label} fit did not converge: {fit.message}")
+    return fit
+
+
+def fit_acc_calibration(
+    avals: pd.DataFrame | np.ndarray,
+    stretch: bool = False,
+    coverage_g: float = COVERAGE_G,
+) -> dict[str, Any]:
+    """Fit accelerometer offsets (and optionally stretch factors) to static holds.
+
+    Minimizes the sum of squared deviations of the calibrated acceleration norm
+    from 1 g, `sum_i (norm(stretch * (a_i - offset)) - 1)^2`, with
+    `scipy.optimize.least_squares`. The fit runs in two steps: offsets only,
+    then (if `stretch=True`) offsets and stretch factors together, starting
+    from the step-1 offsets.
+
+    Parameters
+    ----------
+    avals : DataFrame or array of shape (n, 3)
+        Mean acceleration `(ax, ay, az)` in g for each of the `n` holds.
+    stretch : bool, default=False
+        If True, also fit one stretch (scale) factor per axis.
+    coverage_g : float, default=0.8
+        Warn if an axis never reaches `+coverage_g` and `-coverage_g` across holds.
+
+    Returns
+    -------
+    dict
+        `params` (offsets, then stretch factors if fitted), `std_errors`
+        (approximate standard errors of `params`), `residuals` (per-hold norm
+        deviation from 1 g), `rms`, `median_abs`, `max_abs` (summaries of the
+        residuals) and `n_holds`.
+
+    Raises
+    ------
+    ValueError
+        If `avals` does not have 3 columns, or there are fewer holds than
+        `MIN_HOLDS_OFFSET` (offsets only) or `MIN_HOLDS_STRETCH` (with stretch).
+    RuntimeError
+        If the optimizer does not converge.
     """
-    arr = data.to_numpy(dtype=float) if isinstance(data, pd.DataFrame) else np.asarray(data, dtype=float)
-    offsets = par[:3]
-    stretch = par[3:6]
-    scaled = stretch * (arr - offsets)
-    norms = np.sqrt(np.sum(scaled * scaled, axis=1))
-    return float(np.sum(np.abs(norms - 1.0)))
+    arr = avals.to_numpy(dtype=float) if isinstance(avals, pd.DataFrame) else np.asarray(avals, dtype=float)
+    if arr.ndim != 2 or arr.shape[1] != 3:
+        raise ValueError("`avals` must have shape (n, 3): one row of mean (ax, ay, az) per hold.")
+
+    n_holds = arr.shape[0]
+    n_min = MIN_HOLDS_STRETCH if stretch else MIN_HOLDS_OFFSET
+    if n_holds < n_min:
+        model = "offsets and stretch factors" if stretch else "offsets"
+        raise ValueError(f"Found {n_holds} immobility periods; at least {n_min} are needed to fit {model}.")
+
+    weak_axes = [
+        axis
+        for axis, values in zip("xyz", arr.T)
+        if values.max() < coverage_g or values.min() > -coverage_g
+    ]
+    if weak_axes:
+        warnings.warn(
+            f"Accelerometer axis/axes {', '.join(weak_axes)} never reach both +{coverage_g:g} g and "
+            f"-{coverage_g:g} g across holds; their offset and stretch estimates are less certain. "
+            "Consider adding holds in which these axes point straight up and straight down.",
+            UserWarning,
+            stacklevel=2,
+        )
+
+    # Step 1: offsets only
+    fit = _least_squares_step(np.zeros(3), arr, "offset")
+    # Step 2: offsets and stretch factors, starting from the step-1 offsets
+    if stretch:
+        fit = _least_squares_step(np.concatenate([fit.x, np.ones(3)]), arr, "offset and stretch")
+
+    residuals = fit.fun
+    n_par = fit.x.size
+    dof = n_holds - n_par
+    jtj = fit.jac.T @ fit.jac
+    if dof > 0 and np.linalg.matrix_rank(jtj) == n_par:
+        sigma2 = float(residuals @ residuals) / dof
+        std_errors = np.sqrt(np.diag(sigma2 * np.linalg.inv(jtj)))
+    else:
+        std_errors = np.full(n_par, np.nan)
+
+    abs_res = np.abs(residuals)
+    return {
+        "params": fit.x,
+        "std_errors": std_errors,
+        "residuals": residuals,
+        "rms": float(np.sqrt(np.mean(residuals**2))),
+        "median_abs": float(np.median(abs_res)),
+        "max_abs": float(np.max(abs_res)),
+        "n_holds": n_holds,
+    }
 
 
 def _estimate_hwhm_density(speeds: np.ndarray, bw: float = 0.001) -> tuple[np.ndarray, np.ndarray, float, float]:
@@ -110,6 +221,10 @@ def compute_offsets(
     block detection, estimates gyroscope biases and accelerometer offsets (plus
     optional stretch factors), saves a diagnostic PDF alongside `fname`, and
     optionally writes the resulting table to `dest`.
+
+    Accelerometer parameters are fitted by least squares with
+    `fit_acc_calibration()`; its full output (standard errors and per-hold
+    residuals) is stored in `result.attrs["acc_fit"]`.
     """
     file_path = Path(fname)
     data = load_imu(file_path, remap=False, verbose=verbose, **load_kwargs)
@@ -209,10 +324,10 @@ def compute_offsets(
         columns=acc_cols,
     )
 
+    # Accelerometer offsets (and optional stretch factors), least-squares fit
+    fit = fit_acc_calibration(avals, stretch=stretch)
+    acc_row = fit["params"]
     if stretch:
-        x0 = np.array([0.0, 0.0, 0.0, 1.0, 1.0, 1.0], dtype=float)
-        opt_acc = minimize(acc_offset_stretch_optim, x0=x0, args=(avals,), method="Nelder-Mead")
-        acc_row = opt_acc.x
         gyr_row = np.concatenate([offsets_gyr, np.full(3, np.nan, dtype=float)])
         columns = [
             "offset.x",
@@ -223,17 +338,22 @@ def compute_offsets(
             "stretch.z",
         ]
     else:
-        x0 = np.zeros(3, dtype=float)
-        opt_acc = minimize(acc_offset_optim, x0=x0, args=(avals,), method="Nelder-Mead")
-        acc_row = opt_acc.x
         gyr_row = offsets_gyr
         columns = ["offset.x", "offset.y", "offset.z"]
+
+    if verbose:
+        print(
+            f"Accelerometer fit on {fit['n_holds']} holds: |norm - 1| median {fit['median_abs']:.4f} g, "
+            f"max {fit['max_abs']:.4f} g."
+        )
+        print("Standard errors: " + ", ".join(f"{c} {s:.4f}" for c, s in zip(columns, fit["std_errors"])))
 
     res = pd.DataFrame(
         np.vstack([acc_row, gyr_row]),
         index=["acc", "gyr"],
         columns=columns,
     )
+    res.attrs["acc_fit"] = fit
 
     if dest is not None:
         dest_path = Path(dest)

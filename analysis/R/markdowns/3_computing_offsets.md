@@ -27,7 +27,7 @@ Step-by-step workflow of `compute_offsets()`:
 3. **Detect stationary blocks:** Uses `findblocksCpp()` on frames below `immth`, keeping contiguous intervals lasting at least one full sampling period (`frequency(data)`).
 4. **Trim transition margins:** Excludes `excl%` from the start and end of each detected block to remove turn-on/turn-off transients.
 5. **Estimate gyroscope offsets:** Pools frames across all trimmed holds and takes the mean of `gx`, `gy`, and `gz` (padding with `NA` columns when `stretch = TRUE`).
-6. **Estimate accelerometer offsets (and optional stretch):** Computes per-hold mean `(ax, ay, az)` values, then optimizes `acc_offset_optim()` (or `acc_offset_stretch_optim()` when `stretch = TRUE`) to minimize deviation from the $1 g$ gravity norm.
+6. **Estimate accelerometer offsets (and optional stretch):** Computes per-hold mean `(ax, ay, az)` values, then fits the offsets (and, when `stretch = TRUE`, one stretch factor per axis) by least squares with `fit_acc_calibration()`, so that the calibrated acceleration norm is as close as possible to $1 g$ in every hold. See [`4_computing_offsets.md`](../../../docs/4_computing_offsets.md) for the formulas.
 
 ```R
 fname <- "~/Git/IMU-analysis/data/calibration_data.txt"

@@ -18,7 +18,7 @@
 
 ### 2.2 Compute offsets
 
-`compute_offsets()` calls `load_imu()` with `remap = FALSE`, so all estimates are computed in the native (unmapped) sensor RF before any coordinate remapping or axis inversion. It loads an unmapped IMU recording, detects stationary intervals from the gyroscope speed distribution, estimates gyroscope biases by averaging across those intervals, and fits accelerometer biases (and optionally axis stretch factors) by numerical optimization against the gravity norm while saving a diagnostic PDF and an optional offset table.
+`compute_offsets()` calls `load_imu()` with `remap = FALSE`, so all estimates are computed in the native (unmapped) sensor RF before any coordinate remapping or axis inversion. It loads an unmapped IMU recording, detects stationary intervals from the gyroscope speed distribution, estimates gyroscope biases by averaging across those intervals, and fits accelerometer biases (and optionally axis stretch factors) by least squares against the gravity norm. It draws a diagnostic figure (unless `plot = FALSE`) and can save the offset table to a file (`dest`).
 
 Step-by-step workflow of `compute_offsets()`:
 
@@ -39,13 +39,13 @@ The output is a $`2 \times 3`$ matrix containing estimated $`X`$, $`Y`$, and $`Z
 
 ``` console
       offset.x    offset.y   offset.z
-acc 0.02584859  0.01880474 -0.0287729
-gyr 2.67415578 -0.31763037  7.8553424
+acc 0.02585335  0.01875557 -0.02240823
+gyr 2.67415578 -0.31763037  7.85534239
 ```
 
 ### 2.3 Graphical output
 
-`compute_offsets()` saves a `.pdf` file containing a graphical report of the offset computation process:
+`compute_offsets()` draws a graphical report of the offset computation process on the current graphics device (set `plot = FALSE` to skip it):
 
 <figure align="center">
   <img src="../../../pictures/compute_offsets_graphical_output.png" alt="Graphical output of `compute_offsets()`." height="300" />

@@ -8,7 +8,6 @@ from typing import Any
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from matplotlib.backends.backend_pdf import PdfPages
 from matplotlib.patches import Rectangle
 from numba import njit
 from scipy.optimize import least_squares
@@ -209,6 +208,7 @@ def compute_offsets(
     stretch: bool = False,
     verbose: bool = True,
     dest: str | Path | None = None,
+    plot: bool = True,
     xcol: str = "#ff7f0e",
     ycol: str = "#2ca02c",
     zcol: str = "#1f77b4",
@@ -219,8 +219,14 @@ def compute_offsets(
     Loads unmapped IMU data via `load_imu(..., remap=False)`, detects stationary
     intervals from the gyroscope angular-speed distribution using Numba-compiled
     block detection, estimates gyroscope biases and accelerometer offsets (plus
-    optional stretch factors), saves a diagnostic PDF alongside `fname`, and
-    optionally writes the resulting table to `dest`.
+    optional stretch factors), and optionally writes the resulting table to
+    `dest`.
+
+    If `plot=True`, draws a diagnostic figure: the angular-speed density with
+    the immobility threshold, and the acceleration time series with the
+    detected immobility periods shaded. In Jupyter the figure is displayed
+    below the cell; in a script, call `matplotlib.pyplot.show()` to display it.
+    Nothing is written to disk except the table, when `dest` is given.
 
     Accelerometer parameters are fitted by least squares with
     `fit_acc_calibration()`; its full output (standard errors and per-hold
@@ -240,8 +246,6 @@ def compute_offsets(
     else:
         sf = float(load_kwargs.get("sf", 300.0))
         tvec = np.arange(len(data), dtype=float) / sf
-
-    dest_pdf = file_path.with_suffix(".pdf")
 
     # Angular speed distribution and immobility threshold
     gyr_arr = data[gyr_cols].to_numpy(dtype=float)
@@ -274,12 +278,12 @@ def compute_offsets(
         trim_end = max(trim_start, min(len(data) - 1, int(math.floor(end_idx - edge))))
         imm_periods.append((trim_start, trim_end))
 
-    # Save diagnostic PDF with 1:3 layout
+    # Diagnostic figure with 1:3 layout
     acc_arr = data[acc_cols].to_numpy(dtype=float)
     a_max = 1.05 * float(np.max(np.abs(acc_arr)))
 
-    with PdfPages(dest_pdf) as pdf:
-        fig = plt.figure(figsize=(9.0, 3.5))
+    if plot:
+        fig = plt.figure(figsize=(9.0, 3.5), layout="constrained")
         gs = fig.add_gridspec(1, 4, wspace=0.35)
         ax_hist = fig.add_subplot(gs[0, 0])
         ax_ts = fig.add_subplot(gs[0, 1:])
@@ -309,10 +313,6 @@ def compute_offsets(
                 edgecolor="none",
             )
             ax_ts.add_patch(rect)
-
-        fig.tight_layout()
-        pdf.savefig(fig)
-        plt.close(fig)
 
     # Gyroscope offsets (mean across all trimmed immobility frames)
     gyr_indices = np.concatenate([np.arange(s, e + 1) for s, e in imm_periods])

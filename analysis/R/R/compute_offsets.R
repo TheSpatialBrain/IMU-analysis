@@ -14,7 +14,8 @@ NULL
 #' derived from the angular velocity distribution. For each detected immobility
 #' period (with an optional safety margin), average sensor values are used to
 #' compute offsets. Optionally, accelerometer stretch factors can be estimated.
-#' A diagnostic PDF report with plots is saved alongside the IMU data file.
+#' If \code{plot = TRUE}, a diagnostic figure is drawn on the current graphics
+#' device.
 #'
 #' @param fname Character string. Full path to the IMU data file to analyze.
 #' @param zs Numeric (default = 5). Multiplier applied to the half-width at
@@ -30,6 +31,8 @@ NULL
 #' @param dest Character string (optional, default = \code{NULL}). File path
 #'   where the resulting offset matrix should be saved using
 #'   \code{utils::write.table}.
+#' @param plot Logical (default = \code{TRUE}). If \code{TRUE}, draw the
+#'   diagnostic figure on the current graphics device. Nothing is saved to disk.
 #' @param xcol Character string. Line color for the X-axis acceleration trace in
 #'   the diagnostic plot (default = \code{"#ff7f0e"}).
 #' @param ycol Character string. Line color for the Y-axis acceleration trace in
@@ -63,10 +66,10 @@ NULL
 #' \code{load_imu()} are used. Explicit values passed via \code{...} always
 #' take precedence.
 #'
-#' A PDF file containing a histogram of angular velocities with the computed
-#' threshold and time series plots of acceleration with immobility periods
-#' highlighted is generated in the same directory as the IMU file. If a valid
-#' file path is provided via \code{dest}, the output offset matrix is also
+#' If \code{plot = TRUE}, a figure showing the angular velocity density with the
+#' computed threshold and the acceleration time series with immobility periods
+#' shaded is drawn on the current graphics device (no file is written). If a
+#' valid file path is provided via \code{dest}, the output offset matrix is
 #' saved to disk.
 #'
 #' @return A numeric matrix with two rows:
@@ -103,6 +106,7 @@ compute_offsets <- function(fname,
                             stretch = FALSE,
                             verbose = TRUE,
                             dest = NULL,
+                            plot = TRUE,
                             xcol = "#ff7f0e",
                             ycol = "#2ca02c",
                             zcol = "#1f77b4",
@@ -112,12 +116,13 @@ compute_offsets <- function(fname,
   a <- c("ax", "ay", "az")
   gyr <- c("gx", "gy", "gz")
   
-  # Prepare layout for plots
-  dest_pdf <- file.path(dirname(fname), sub("\\.txt$", ".pdf", basename(fname)))
-  pdf(file = dest_pdf, width = 9, height = 3.5)
-  on.exit(dev.off(), add = TRUE)
-  par(oma = c(0, 0, 2, 0), mar = c(3, 3, 1, 1), mgp = c(1.6, 0.6, 0))
-  layout(t(matrix(c(1, 2, 2, 2))))
+  # Prepare layout for plots on the current graphics device
+  if (plot) {
+    op <- par(oma = c(0, 0, 2, 0), mar = c(3, 3, 1, 1), mgp = c(1.6, 0.6, 0))
+    on.exit(par(op), add = TRUE)
+    layout(t(matrix(c(1, 2, 2, 2))))
+    on.exit(layout(1), add = TRUE)
+  }
   
   # Find optimal angular velocity threshold
   as <- sqrt(rowSums(data[, gyr]^2)) # Angular speed.
@@ -136,9 +141,11 @@ compute_offsets <- function(fname,
   immth <- m + zs * fw
   
   # Plot angular speed histogram with computed immobility threshold
-  plot(das$y ~ das$x, xlim = c(0, m + 10 * fw), t = "l",
-       xlab = "Angular speed (deg/s)", ylab = "Density")
-  abline(v = immth, col = 2, lwd = 2)
+  if (plot) {
+    graphics::plot(das$y ~ das$x, xlim = c(0, m + 10 * fw), t = "l",
+                   xlab = "Angular speed (deg/s)", ylab = "Density")
+    abline(v = immth, col = 2, lwd = 2)
+  }
   
   # Find periods of immobility
   fb <- findblocksCpp(which(as < immth))$blocks # Find immobility periods
@@ -161,18 +168,20 @@ compute_offsets <- function(fname,
   }))
   
   # Plot immobility periods
-  a_max <- 1.05 * max(abs(range(data[, a])))
-  rg <- range(time(data))
-  plot(window(data[, "ax"], rg[1], rg[2]), t = "l", col = xcol,
-       ylim = c(-a_max, a_max), ylab = "Acceleration (g)", xlab = "Time (s)")
-  lines(window(data[, "ay"], rg[1], rg[2]), t = "l", col = ycol)
-  lines(window(data[, "az"], rg[1], rg[2]), t = "l", col = zcol)
-  tvec <- time(data)
-  for (i in seq_len(nrow(imm_periods))) {
-    rg <- range(imm_periods[i, ])
-    rect(tvec[rg[1]], -a_max, tvec[rg[2]], a_max, col = rgb(0, 0, 0, 0.1), border = NA)
+  if (plot) {
+    a_max <- 1.05 * max(abs(range(data[, a])))
+    rg <- range(time(data))
+    graphics::plot(window(data[, "ax"], rg[1], rg[2]), t = "l", col = xcol,
+                   ylim = c(-a_max, a_max), ylab = "Acceleration (g)", xlab = "Time (s)")
+    lines(window(data[, "ay"], rg[1], rg[2]), t = "l", col = ycol)
+    lines(window(data[, "az"], rg[1], rg[2]), t = "l", col = zcol)
+    tvec <- time(data)
+    for (i in seq_len(nrow(imm_periods))) {
+      rg <- range(imm_periods[i, ])
+      rect(tvec[rg[1]], -a_max, tvec[rg[2]], a_max, col = rgb(0, 0, 0, 0.1), border = NA)
+    }
+    mtext(basename(fname), 3, 0.75)
   }
-  mtext(basename(fname), 3, 0.75)
   
   # Gyroscope offsets
   gi_idx <- unlist(apply(imm_periods, 1, function(j) j[1]:j[2]))

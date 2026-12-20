@@ -26,7 +26,7 @@ Install **R** and **RStudio**:
 
 ## 2. Download the repository ZIP and open the project
 
-1. On the [GitHub repository page](https://github.com/TheSpatialBrain/IMU-calibration/tree/main), click **<> Code** > **Download ZIP** and save the archive locally.
+1. On the [GitHub repository page](https://github.com/TheSpatialBrain/IMU-analysis/tree/main), click **<> Code** > **Download ZIP** and save the archive locally.
 2. **Extract (unzip) the archive completely** before opening any files—do not run scripts from inside a compressed `.zip` preview window. *(On Windows, extracting to a short local path such as `C:\workshop\` rather than a deep `OneDrive` folder helps avoid path or sync issues.)*
 3. Launch **RStudio**. In the top menu bar, click **File > Open Project...**, browse to the extracted R project folder (`analysis/R`), and select the `.Rproj` file.
 Open the extracted folder and navigate to the R project directory (`analysis/R`).

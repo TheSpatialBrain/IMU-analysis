@@ -11,7 +11,7 @@ Install `uv` once before the workshop. `uv` manages the local virtual environmen
 Run the standalone installer:
 
 ```bash
-curl -LsSf [https://astral.sh/uv/install.sh](https://astral.sh/uv/install.sh) | sh
+curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
 *(If `curl` is unavailable on Ubuntu/Linux, use `wget -qO- https://astral.sh/uv/install.sh | sh`.)*
@@ -29,7 +29,7 @@ source ~/.bashrc
 Open **PowerShell** and run:
 
 ```powershell
-powershell -ExecutionPolicy ByPass -c "irm [https://astral.sh/uv/install.ps1](https://astral.sh/uv/install.ps1) | iex"
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 ```
 
 Close and reopen PowerShell after installation so `uv` is available on your `PATH`.
@@ -48,13 +48,13 @@ If you see a version number (for example, `uv 0.x.x`), `uv` is ready.
 
 ## 2. Download and Extract the Repository ZIP
 
-1. On the GitHub repository page, click **<> Code** > **Download ZIP** and save the archive to your computer.
+1. On the [GitHub repository page](https://github.com/TheSpatialBrain/IMU-analysis/tree/main), click **<> Code** > **Download ZIP** and save the archive to your computer.
 2. **Extract (unzip) the archive completely** before opening files or running commands. Do **not** run scripts from inside a compressed `.zip` preview window.
    * **Windows tip:** Extract to a short local folder path such as `C:\workshop\` rather than a deep `OneDrive` folder to avoid path-length or cloud-sync lock issues.
-3. Open a terminal (or PowerShell on Windows) and change directory (`cd`) into the **Python project folder** (the directory containing `pyproject.toml` and `uv.lock`, such as `python/` or `analysis/python/`):
+3. Open a terminal (or PowerShell on Windows) and change directory (`cd`) into the **Python project folder** (`analysis/python/`, the directory containing `pyproject.toml` and `uv.lock`). The extracted folder is usually named `IMU-analysis-main`:
 
 ```bash
-cd path/to/extracted-repo/python
+cd path/to/IMU-analysis-main/analysis/python
 ```
 
 ---
@@ -97,7 +97,7 @@ Open the **Python project folder** (the directory containing `.venv/`, `pyprojec
 Run the environment check script inside the `uv` environment:
 
 ```bash
-uv run python check_setup.py
+uv run python scripts/check_setup.py
 ```
 
 Confirm that:
@@ -128,7 +128,7 @@ uv run python script_name.py
 
 ## 7. Fallback Option (Without `uv`)
 
-If `uv` cannot be installed on a restricted workstation and a compatible Python version is already installed, use standard `venv` and `pip` with `requirements.txt` (if provided in the folder):
+If `uv` cannot be installed on a restricted workstation and Python 3.14 or later is already installed, use standard `venv` and `pip`. From inside the Python project folder, `pip install -e .` installs the dependencies listed in `pyproject.toml` (without the exact versions pinned in `uv.lock`):
 
 ### macOS / Linux
 
@@ -136,8 +136,8 @@ If `uv` cannot be installed on a restricted workstation and a compatible Python 
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
-pip install -r requirements.txt
-python check_setup.py
+python -m pip install -e .
+python scripts/check_setup.py
 ```
 
 ### Windows (PowerShell)
@@ -146,8 +146,8 @@ python check_setup.py
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-pip install -r requirements.txt
-python check_setup.py
+python -m pip install -e .
+python scripts/check_setup.py
 ```
 
 ---

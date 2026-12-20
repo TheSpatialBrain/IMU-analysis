@@ -13,9 +13,6 @@ import pandas as pd
 
 from ._utils import _format_natural_list
 
-warnings.simplefilter("always", UserWarning)
-
-
 # IMU header ----
 
 def generic_header_reader(

@@ -39,11 +39,17 @@ Gyroscope offset estimation is straightforward: each axis offset is the **mean c
 
 - For the full calibration principle and mathematical derivation, see [`1_math_framework.md`](./1_math_framework.md).
 
-Accelerometer offset estimation is less direct because gravity is always present in static poses (a channel only reads zero when its axis is strictly perpendicular to the gravity vector). Offsets are therefore estimated by **numerical optimization** that **minimizes** the mean absolute deviation of the calibrated acceleration norm from $1 g$:
+Accelerometer offset estimation is less direct because gravity is always present in static poses (a channel only reads zero when its axis is strictly perpendicular to the gravity vector). Offsets are therefore estimated by a **least-squares fit** that **minimizes** the sum of squared deviations of the calibrated acceleration norm from $1 g$:
 
-$$\sum_{i=1}^{n}\bigl| 1-\sqrt { (\bar{a}_{x,i}-\alpha)^2 + (\bar{a}_{y,i}-\beta)^2 + (\bar{a}_{z,i}-\gamma)^2} \bigr|$$
+$$\sum_{i=1}^{n}\Bigl( \sqrt { (\bar{a}_{x,i}-\alpha)^2 + (\bar{a}_{y,i}-\beta)^2 + (\bar{a}_{z,i}-\gamma)^2} - 1 \Bigr)^2$$
 
 where $`n`$ is the number of immobility periods, $`\bar{a}_{x,i}`$, $`\bar{a}_{y,i}`$, and $`\bar{a}_{z,i}`$ are the mean acceleration components along each axis during the $`i\text{-th}`$ immobility period, and $`\alpha`$, $`\beta`$, and $`\gamma`$ are the bias offsets for $`a_x`$, $`a_y`$, and $`a_z`$, respectively.
+
+When stretch factors are also estimated (`stretch = TRUE` in R, `stretch=True` in Python), each axis gets a scale factor $`s_x`$, $`s_y`$, $`s_z`$ and the minimized quantity becomes:
+
+$$\sum_{i=1}^{n}\Bigl( \sqrt { s_x^2(\bar{a}_{x,i}-\alpha)^2 + s_y^2(\bar{a}_{y,i}-\beta)^2 + s_z^2(\bar{a}_{z,i}-\gamma)^2} - 1 \Bigr)^2$$
+
+The fit (`fit_acc_calibration()`, in both R and Python) runs in two steps: offsets only, then offsets and stretch factors together, starting from those offsets. It requires at least 4 immobility periods for offsets only and 9 with stretch factors, reports approximate standard errors for each parameter, and warns when an axis never points close to straight up and straight down (never reaching $`\pm 0.8\,g`$), since that axis's offset and stretch factor are then poorly determined.
 
 After subtracting these offsets, the Euclidean norm of the acceleration vector should remain close to $1\,g$ across static tilt orientations.
 

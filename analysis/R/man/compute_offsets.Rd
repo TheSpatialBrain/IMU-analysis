@@ -59,7 +59,8 @@ A numeric matrix with two rows:
 }
 Column names correspond to sensor axes (\code{x}, \code{y}, \code{z}). If
 \code{stretch = TRUE}, additional columns for accelerometer stretch factors
-are included.
+are included. The full accelerometer fit (standard errors and per-hold
+residuals) is attached as the \code{"acc_fit"} attribute.
 }
 \description{
 This function estimates accelerometer and gyroscope offsets from an IMU
@@ -77,9 +78,14 @@ threshold are identified as immobility periods, from which a margin
 (\code{excl}\%) is excluded.
 
 Gyroscope offsets are computed as the mean values of the gyroscope channels
-during immobility. Accelerometer offsets are estimated either via numerical
-optimization of the bias vector (\code{stretch = FALSE}) or jointly with
-axis-specific stretch factors (\code{stretch = TRUE}).
+during immobility. Accelerometer offsets (\code{stretch = FALSE}), or offsets
+and axis-specific stretch factors (\code{stretch = TRUE}), are fitted by least
+squares with \code{fit_acc_calibration()}: the sum of squared deviations of the
+calibrated acceleration norm from 1 g is minimized across immobility periods.
+The fit runs in two steps (offsets only, then offsets and stretch factors
+starting from those offsets), stops with an error if there are too few
+immobility periods or if the optimizer does not converge, and warns if an
+axis never points close to straight up and straight down.
 
 If range values (\code{ra}, \code{rg}) or sampling frequency (\code{sf}) are
 not provided through the ellipsis and the IMU file contains a header, they
@@ -95,8 +101,8 @@ saved to disk.
 }
 \note{
 This function requires the helper functions \code{load_imu()},
-\code{findblocksCpp()}, \code{acc_offset_optim()}, and
-\code{acc_offset_stretch_optim()} to be available in the environment.
+\code{findblocksCpp()}, and \code{fit_acc_calibration()} to be available in
+the environment.
 }
 \examples{
 \dontrun{

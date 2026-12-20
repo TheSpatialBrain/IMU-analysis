@@ -83,3 +83,4 @@ dist/
 *.avi
 !data/example-runs/
 !data/example-runs/**
+.Rproj.user

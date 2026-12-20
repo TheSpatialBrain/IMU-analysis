@@ -13,8 +13,8 @@
 
 ### 2.1 Data file
 
-- See [`1_math_framework.md`](../../docs/1_math_framework.md) for the gravity-norm calibration model and derivations.
-- See [`2_acquiring_IMU_calibration_data.md`](../../docs/2_acquiring_IMU_calibration_data.md) for the warm-up and multi-orientation recording protocol.
+- See [`1_math_framework.md`](../../../docs/1_math_framework.md) for the gravity-norm calibration model and derivations.
+- See [`2_acquiring_IMU_calibration_data.md`](../../../docs/2_acquiring_IMU_calibration_data.md) for the warm-up and multi-orientation recording protocol.
 
 ### 2.2 Compute offsets
 

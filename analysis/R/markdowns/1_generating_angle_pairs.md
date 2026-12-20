@@ -4,7 +4,7 @@
 
 The goal is to drives a **two-motor rig** to orient an **inertial measurement unit (IMU)** across a sequence of static tilt poses so accelerometer offsets (and optionally axis stretch factors) can be estimated from stationary holds.
 
-For the full mathematical framework, see [`math_framework.md`](../../docs/math_framework.md).
+For the full mathematical framework, see [`math_framework.md`](../../../docs/1_math_framework.md).
 
 ---
 

@@ -82,6 +82,5 @@ plot_imu_dg(imu_data, xcol = "#d62728", ycol = "#2ca02c", zcol = "#1f77b4")
 
 }
 \seealso{
-\code{\link{plot_imu_from_data}} for static plots,
-\pkg{dygraphs}, \pkg{htmltools}
+\code{\link{load_imu}}, \pkg{dygraphs}, \pkg{htmltools}
 }

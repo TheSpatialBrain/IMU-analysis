@@ -1,12 +1,3 @@
-#' @keywords internal
-"_PACKAGE"
-
-## usethis namespace: start
-#' @useDynLib imuAnalysis, .registration = TRUE
-#' @importFrom Rcpp sourceCpp
-## usethis namespace: end
-NULL
-
 #' Compute IMU Offsets from Immobility Periods
 #'
 #' This function estimates accelerometer and gyroscope offsets from an IMU
@@ -84,7 +75,7 @@ NULL
 #'
 #' @note
 #' This function requires the helper functions \code{load_imu()},
-#' \code{findblocksCpp()}, and \code{fit_acc_calibration()} to be available in
+#' \code{find_blocks()}, and \code{fit_acc_calibration()} to be available in
 #' the environment.
 #'
 #' @examples
@@ -148,8 +139,8 @@ compute_offsets <- function(fname,
   }
   
   # Find periods of immobility
-  fb <- findblocksCpp(which(as < immth))$blocks # Find immobility periods
-  gi <- which(sapply(fb, function(i) length(i) >= frequency(data)))
+  fb <- find_blocks(which(as < immth))$blocks # Find immobility periods
+  gi <- which(vapply(fb, length, integer(1)) >= frequency(data))
   if (length(gi) == 0) {
     if (verbose) message("Found no immobility periods in ", basename(fname), ".")
     return(invisible(NULL))
@@ -230,16 +221,35 @@ compute_offsets <- function(fname,
 MIN_HOLDS_OFFSET <- 4
 MIN_HOLDS_STRETCH <- 9
 
-# Per-hold deviation of the calibrated acceleration norm from 1 g.
-# `par` holds the offsets (ox, oy, oz), optionally followed by the stretch
-# factors (sx, sy, sz). `A` is an n x 3 matrix of mean accelerations (g).
+#' Per-Hold Deviation of the Calibrated Acceleration Norm From 1 g
+#'
+#' Residuals minimized by \code{fit_acc_calibration()}:
+#' \eqn{\lVert s \circ (a_i - o) \rVert - 1} for each hold \eqn{i}.
+#'
+#' @param par Numeric vector: offsets \code{(ox, oy, oz)}, optionally followed
+#'   by stretch factors \code{(sx, sy, sz)} (stretch 1 if omitted).
+#' @param A Numeric n x 3 matrix of mean accelerations (g), one row per hold.
+#'
+#' @return Numeric vector of length n.
+#'
+#' @keywords internal
 acc_norm_residuals <- function(par, A) {
   s <- if (length(par) == 6) par[4:6] else c(1, 1, 1)
   scaled <- sweep(sweep(A, 2, par[1:3], "-"), 2, s, "*")
   sqrt(rowSums(scaled^2)) - 1
 }
 
-# Analytical Jacobian (n x length(par)) of acc_norm_residuals() with respect to par.
+#' Analytical Jacobian of the Acceleration-Norm Residuals
+#'
+#' Derivatives of \code{acc_norm_residuals()} with respect to \code{par},
+#' used for the BFGS gradient and the standard errors in
+#' \code{fit_acc_calibration()}.
+#'
+#' @inheritParams acc_norm_residuals
+#'
+#' @return Numeric matrix with n rows and \code{length(par)} columns.
+#'
+#' @keywords internal
 acc_norm_jacobian <- function(par, A) {
   s <- if (length(par) == 6) par[4:6] else c(1, 1, 1)
   diff <- sweep(A, 2, par[1:3], "-")

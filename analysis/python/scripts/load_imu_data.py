@@ -13,6 +13,9 @@ import pandas as pd
 
 from scripts.utilities import _format_natural_list
 
+warnings.simplefilter("always", UserWarning)
+
+
 # IMU header ----
 
 def generic_header_reader(
@@ -559,7 +562,7 @@ def load_imu(
 
 # Plotting functions ----
 
-def plot_imu_dg(
+def plot_imu(
     data: pd.DataFrame,
     title: str | None = None,
     colors: Sequence[str] = ("#D55E00", "#009E73", "#0072B2"),

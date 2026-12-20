@@ -64,3 +64,7 @@ Frequency = 300
 0.013333333 -0.02088865 -0.04091414 1.029785 2.006864 -1.402647 -6.103516 26.99036
 0.016666667 -0.01622755 -0.04281311 1.025391 1.985285 -1.381068 -5.920410 26.84659
 ```
+
+## 3. Plotting IMU data
+
+`plot_imu_dg()` renders a synchronized, interactive HTML/JavaScript visualization of the output of `load_imu()`. It is designed for exploratory quality control and event inspection rather than static publication figures.

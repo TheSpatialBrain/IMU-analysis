@@ -17,4 +17,6 @@ Config/roxygen2/version: 8.1.2
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Suggests: 
-    rgl
+    rgl,
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3

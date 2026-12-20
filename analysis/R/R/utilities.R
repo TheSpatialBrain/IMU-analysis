@@ -1,85 +1,3 @@
-#' Synchronize Package Metadata, Rcpp Attributes, Documentation, and Build
-#'
-#' Updates `DESCRIPTION` dependencies from source usage while keeping
-#' maintainer/workflow packages out of `Imports`, preserving optional packages
-#' such as `rgl` in `Suggests`, ensuring `Rcpp` is registered under both
-#' `LinkingTo` and `Imports`, regenerating `Rcpp` exports and `roxygen2`
-#' documentation, unloading any active `imuAnalysis` namespace before
-#' reinstalling from the local source tree without `pak` dependency checks,
-#' and optionally snapshotting an explicit `renv` lockfile when `DESCRIPTION`
-#' changes.
-#'
-#' @param snapshot Logical scalar. If `TRUE` and `DESCRIPTION` changed during
-#'   synchronization, calls [renv::snapshot()] with `type = "explicit"` and
-#'   `prompt = FALSE` to record the updated environment. Defaults to `FALSE`.
-#'
-#' @return Invisibly returns `NULL` after running the synchronization and
-#'   installation steps.
-#'
-#' @details
-#' Intended for interactive maintainer workflows in the package root
-#' (`analysis/R`), not for runtime calls inside package functions. Maintainer
-#' helpers (`attachment`, `desc`, `devtools`, `renv`) are ignored during
-#' `attachment::att_amend_desc()` and removed from `Imports` so runtime
-#' installation on fresh machines stays lean, while `rgl` is kept in
-#' `Suggests`. `devtools::install()` is called with `dependencies = FALSE` to
-#' avoid `pak` system-package prompts during local rebuilds.
-#'
-#' @seealso [attachment::att_amend_desc()], [Rcpp::compileAttributes()],
-#'   [devtools::document()], [devtools::install()], [renv::snapshot()]
-#'
-#' @examples
-#' \dontrun{
-#' sync_project()
-#' sync_project(snapshot = TRUE)
-#' }
-#'
-#' @export
-sync_project <- function(snapshot = FALSE) {
-  dev_pkgs <- c("attachment", "desc", "devtools", "renv")
-  optional_pkgs <- c("rgl")
-  
-  before_desc <- paste(readLines("DESCRIPTION", warn = FALSE), collapse = "\n")
-  
-  attachment::att_amend_desc(
-    pkg_ignore = dev_pkgs,
-    extra.suggests = optional_pkgs,
-    update.config = TRUE
-  )
-  
-  # Ensure dev/optional packages are not left in Imports if previously added
-  d <- desc::description$new("DESCRIPTION")
-  for (pkg in c(dev_pkgs, optional_pkgs)) {
-    d$del_dep(pkg, type = "Imports")
-  }
-  d$set_dep("Rcpp", type = "LinkingTo")
-  d$set_dep("Rcpp", type = "Imports")
-  for (pkg in optional_pkgs) {
-    d$set_dep(pkg, type = "Suggests")
-  }
-  d$write("DESCRIPTION")
-  
-  after_desc <- paste(readLines("DESCRIPTION", warn = FALSE), collapse = "\n")
-  
-  Rcpp::compileAttributes()
-  devtools::document()
-  
-  if ("package:imuAnalysis" %in% search()) {
-    try(detach("package:imuAnalysis", unload = TRUE, character.only = TRUE), silent = TRUE)
-  }
-  if (isNamespaceLoaded("imuAnalysis")) {
-    try(unloadNamespace("imuAnalysis"), silent = TRUE)
-  }
-  
-  devtools::install(build = FALSE, upgrade = FALSE, dependencies = FALSE)
-  
-  if (snapshot && !identical(before_desc, after_desc)) {
-    renv::snapshot(type = "explicit", prompt = FALSE)
-  }
-  
-  invisible(NULL)
-}
-
 #' Print a framed welcome banner on project load
 #'
 #' @param msg_list Optional character vector or list of extra lines to append
@@ -232,6 +150,23 @@ generic_header_reader <- function(fname,start_string,end_string,lmax=50) {
   return(res)
 }
 
+#' Paste a Vector Into a Natural-Language List
+#'
+#' Collapses a character vector with \code{sep} between elements and
+#' \code{sepend} before the last one, e.g. \code{"a, b & c"}.
+#'
+#' @param v Character vector.
+#' @param sep Optional character scalar placed between elements (default: no
+#'   separator).
+#' @param sepend Optional character scalar placed before the last element
+#'   (default: \code{sep}, or no separator).
+#'
+#' @return Character scalar, or \code{NULL} if \code{v} is empty.
+#'
+#' @examples
+#' imuAnalysis:::dpaste(c("x", "y", "z"), ", ", " & ")
+#'
+#' @keywords internal
 dpaste <- function(v,sep,sepend) {
   # v: vector of strings
   if (length(v)==1) return(v[1])
@@ -244,7 +179,22 @@ dpaste <- function(v,sep,sepend) {
   }
 }
 
-# Load args with default values in function declaration.
+#' Assign a Function's Default Arguments in the Global Environment
+#'
+#' Development helper: evaluates the default value of each formal argument of
+#' \code{fun} and assigns it, under the argument's name, in
+#' \code{.GlobalEnv}, so the function body can be run line by line. Arguments
+#' without a usable default are skipped.
+#'
+#' @param fun A function.
+#' @param keepfirst Logical (default = \code{TRUE}). If \code{TRUE}, keep only
+#'   the first element of character-vector defaults (e.g. \code{match.arg()}
+#'   choices) and of list defaults.
+#'
+#' @return Called for its side effect (assignments in \code{.GlobalEnv});
+#'   returns \code{NULL} invisibly.
+#'
+#' @keywords internal
 load_default_args <- function(fun,keepfirst=T) {
   y <- formals(fun)
   for(i in 1:length(y))  {
@@ -263,6 +213,19 @@ load_default_args <- function(fun,keepfirst=T) {
   }
 }
 
+#' Report a Problem by Stopping or Returning NULL From the Caller
+#'
+#' With \code{eh = "stop"}, raises an error with \code{msg}. With
+#' \code{eh = "return"}, prints \code{msg} as a message and makes the
+#' \emph{calling} function return \code{NULL}.
+#'
+#' @param msg Character scalar. Message to report.
+#' @param eh Character: \code{"return"} or \code{"stop"}.
+#'
+#' @return Does not return normally: either signals an error or returns
+#'   \code{NULL} from the calling function.
+#'
+#' @keywords internal
 herr <- function(msg,eh=c('return','stop')) {
   if(eh=='stop') stop(msg)
   if(eh=='return') {
@@ -270,4 +233,39 @@ herr <- function(msg,eh=c('return','stop')) {
     message(msg)
     do.call(return,list(NULL),envir=parent.frame())
   }
+}
+
+#' Find Contiguous Blocks in an Ascending Integer Vector
+#'
+#' Splits a strictly ascending integer vector into contiguous runs (blocks) of
+#' consecutive integers differing by 1. Used by \code{compute_offsets()} to
+#' group the sample indices that fall below the immobility threshold into
+#' immobility periods. Base-R equivalent of \code{find_blocks()} in the Python
+#' package \code{imu_analysis}.
+#'
+#' @param x An integer (or whole-number numeric) vector sorted in strictly
+#'   ascending order, such as the output of \code{which()}.
+#'
+#' @return A named list with two elements:
+#'   \describe{
+#'     \item{nblocks}{Integer scalar giving the number of contiguous blocks
+#'       (0 for an empty input).}
+#'     \item{blocks}{Unnamed list of integer vectors, each containing one
+#'       contiguous block.}
+#'   }
+#'
+#' @examples
+#' find_blocks(c(1L, 2L, 3L, 6L, 7L, 10L))
+#' # $nblocks: 3; $blocks: 1:3, 6:7, 10
+#'
+#' @export
+find_blocks <- function(x) {
+  if (!is.numeric(x) || any(is.na(x)) || any(x != round(x))) {
+    stop("`x` must be a vector of whole numbers without NA.", call. = FALSE)
+  }
+  x <- as.integer(x)
+  if (length(x) == 0) return(list(nblocks = 0L, blocks = list()))
+  if (any(diff(x) < 1L)) stop("`x` must be strictly ascending.", call. = FALSE)
+  blocks <- unname(split(x, cumsum(c(1L, diff(x) != 1L))))
+  list(nblocks = length(blocks), blocks = blocks)
 }

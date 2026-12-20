@@ -106,7 +106,7 @@ saved to disk.
 }
 \note{
 This function requires the helper functions \code{load_imu()},
-\code{findblocksCpp()}, and \code{fit_acc_calibration()} to be available in
+\code{find_blocks()}, and \code{fit_acc_calibration()} to be available in
 the environment.
 }
 \examples{

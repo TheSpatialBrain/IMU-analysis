@@ -1,8 +1,18 @@
 # Rotation matrices ----
 
-# Construct a 3x3 right-handed pitch rotation matrix R_y(theta) about the +Y axis.
-# Note: matrix() in R fills column-by-column by default, so the 3 columns are:
-# col 1 = (cos(theta), 0, sin(theta))^T, col 2 = (0, 1, 0)^T, col 3 = (-sin(theta), 0, cos(theta))^T.
+#' Pitch Rotation Matrix About the +Y Axis
+#'
+#' Builds the 3 x 3 right-handed rotation matrix \eqn{R_y(\theta)}.
+#' \code{matrix()} fills column by column, so the columns are
+#' \eqn{(\cos\theta, 0, \sin\theta)^T}, \eqn{(0, 1, 0)^T} and
+#' \eqn{(-\sin\theta, 0, \cos\theta)^T}.
+#'
+#' @param theta Numeric scalar. Pitch angle in radians.
+#'
+#' @return A 3 x 3 numeric rotation matrix.
+#'
+#' @seealso \code{rot_x()}, \code{plot_pitch_roll_sequence()}
+#' @keywords internal
 rot_y <- function(theta) {
   matrix(c(
     cos(theta), 0, -sin(theta),
@@ -11,9 +21,19 @@ rot_y <- function(theta) {
   ), nrow = 3, ncol = 3)
 }
 
-# Construct a 3x3 right-handed roll rotation matrix R_x(phi) about the +X axis.
-# Filled column-by-column: col 1 = (1, 0, 0)^T, col 2 = (0, cos(phi), -sin(phi))^T,
-# col 3 = (0, sin(phi), cos(phi))^T.
+#' Roll Rotation Matrix About the +X Axis
+#'
+#' Builds the 3 x 3 right-handed rotation matrix \eqn{R_x(\phi)}.
+#' \code{matrix()} fills column by column, so the columns are
+#' \eqn{(1, 0, 0)^T}, \eqn{(0, \cos\phi, -\sin\phi)^T} and
+#' \eqn{(0, \sin\phi, \cos\phi)^T}.
+#'
+#' @param phi Numeric scalar. Roll angle in radians.
+#'
+#' @return A 3 x 3 numeric rotation matrix.
+#'
+#' @seealso \code{rot_y()}, \code{plot_pitch_roll_sequence()}
+#' @keywords internal
 rot_x <- function(phi) {
   matrix(c(
     1,  0,        0,
@@ -25,8 +45,18 @@ rot_x <- function(phi) {
 
 # Inverse angle calculation ----
 
-# Validate a 3D target vector `p`, reject near-zero vectors below `tol`,
-# and return its unit-length vector on the unit sphere.
+#' Validate and Normalize a 3D Target Vector
+#'
+#' Checks that \code{p} is a numeric vector of length 3 without \code{NA},
+#' rejects vectors whose norm is below \code{tol}, and rescales \code{p} to
+#' unit length.
+#'
+#' @param p Numeric vector of length 3 (target direction).
+#' @param tol Numeric scalar (default = \code{1e-12}). Smallest accepted norm.
+#'
+#' @return Numeric vector of length 3 with unit Euclidean norm.
+#'
+#' @keywords internal
 format_p <- function(p, tol=1e-12) {
   
   # Coerce `target` to a plain numeric vector so matrix/arithmetic ops behave consistently
@@ -51,8 +81,28 @@ format_p <- function(p, tol=1e-12) {
   return(p) 
 }
 
-# Compute pitch (theta about +Y) and roll (phi about +X) angles in radians
-# for a normalized 3D target vector `p`, setting `phi = 0` near the +/-X poles.
+#' Pitch and Roll Angles That Bring (0, 0, 1) Onto a Target Direction
+#'
+#' Computes the pitch angle \eqn{\theta} (rotation about +Y) and roll angle
+#' \eqn{\phi} (rotation about +X) such that
+#' \eqn{R_x(\phi) R_y(\theta) (0, 0, 1)^T = p}, where \eqn{p} is the
+#' normalized target. With \eqn{p = (x, y, z)}: \eqn{x = \sin\theta},
+#' \eqn{y = -\cos\theta \sin\phi} and \eqn{z = \cos\theta \cos\phi}.
+#'
+#' @param p Numeric vector of length 3. Target direction (need not be unit
+#'   length; it is normalized first).
+#' @param tol Numeric scalar (default = \code{1e-12}). Tolerance used to detect
+#'   the +/-X poles, where roll leaves the point unchanged and \eqn{\phi} is
+#'   set to 0.
+#'
+#' @return Named numeric vector \code{c(theta = , phi = )} in radians, with
+#'   \eqn{\theta \in [-\pi/2, \pi/2]} and \eqn{\phi \in [-\pi, \pi]}.
+#'
+#' @examples
+#' angles_from_target(c(0, -1, 0))   # theta = 0, phi = pi/2
+#' angles_from_target(c(1, 1, 1))
+#'
+#' @seealso \code{generate_pitch_roll_poses()}, \code{plot_pitch_roll_sequence()}
 #' @export
 angles_from_target <- function(p, tol = 1e-12) {
   
@@ -74,8 +124,22 @@ angles_from_target <- function(p, tol = 1e-12) {
 
 # Target poses distribution ----
 
-# Generate N approximately evenly-distributed points on the unit sphere
-# using a Fibonacci spiral lattice
+#' Evenly Spread Points on the Unit Sphere (Fibonacci Lattice)
+#'
+#' Generates \code{n} approximately evenly distributed points on the unit
+#' sphere using a Fibonacci (golden-angle) spiral. The first point is the
+#' north pole \eqn{(0, 0, 1)} and the last the south pole \eqn{(0, 0, -1)};
+#' \eqn{z} decreases linearly between them.
+#'
+#' @param n Positive integer. Number of points (calibration poses).
+#'
+#' @return Numeric matrix with \code{n} rows (named \code{"pose_1"},
+#'   \code{"pose_2"}, ...) and columns \code{x}, \code{y}, \code{z}.
+#'
+#' @examples
+#' fibonacci_sphere(5)
+#'
+#' @seealso \code{generate_pitch_roll_poses()}, \code{plot_fibonacci_sphere()}
 #' @export
 fibonacci_sphere <- function(n) {
   if (!is.numeric(n) || length(n) != 1 || n < 1) {
@@ -105,10 +169,27 @@ fibonacci_sphere <- function(n) {
 
 # Pitch-roll angle series ----
 
-# Generate an N x 7 matrix of target sphere coordinates and pitch-roll angles
-# for N evenly distributed poses on the unit sphere.
-# Columns: x, y, z (target unit vector), theta_rad, phi_rad (radians),
-#          theta_deg, phi_deg (degrees).
+#' Pitch-Roll Angle Pairs for Evenly Distributed Calibration Poses
+#'
+#' Places \code{n} target directions on the unit sphere with
+#' \code{fibonacci_sphere()} and computes, for each, the pitch and roll angles
+#' (\code{angles_from_target()}) that bring the IMU from \eqn{(0, 0, 1)} to
+#' that direction.
+#'
+#' @param n Positive integer. Number of poses.
+#' @param tol Numeric scalar (default = \code{1e-12}). Passed to
+#'   \code{angles_from_target()}.
+#'
+#' @return Numeric matrix with \code{n} rows (named \code{"pose_1"}, ...) and
+#'   7 columns: \code{x}, \code{y}, \code{z} (target unit vector),
+#'   \code{theta_rad}, \code{phi_rad} (radians), \code{theta_deg},
+#'   \code{phi_deg} (degrees).
+#'
+#' @examples
+#' poses <- generate_pitch_roll_poses(10)
+#' poses[, c("theta_deg", "phi_deg")]
+#'
+#' @seealso \code{fibonacci_sphere()}, \code{angles_from_target()}
 #' @export
 generate_pitch_roll_poses <- function(n, tol = 1e-12) {
   targets <- fibonacci_sphere(n)
@@ -127,8 +208,19 @@ generate_pitch_roll_poses <- function(n, tol = 1e-12) {
 
 # Rgl plotting ----
 
-# Construct a 4x4 camera view matrix looking from `pos` toward the origin (0, 0, 0)
-# using `up_vec` as the world up reference to orient screen right, up, and out axes.
+#' Camera View Matrix Looking at the Origin
+#'
+#' Builds a 4 x 4 \code{rgl} user matrix for a camera placed in direction
+#' \code{pos} and looking at the origin, with \code{up_vec} as the world up
+#' direction. Rows 1-3 hold the screen right, up and out axes.
+#'
+#' @param pos Numeric vector of length 3. Camera direction (from the origin).
+#' @param up_vec Numeric vector of length 3 (default = \code{c(0, 0, 1)}).
+#'   World up direction; must not be parallel to \code{pos}.
+#'
+#' @return A 4 x 4 numeric matrix for \code{rgl::view3d(userMatrix = )}.
+#'
+#' @keywords internal
 view_matrix_from_pos <- function(pos, up_vec = c(0, 0, 1)) {
   pos <- as.numeric(pos)
   out_dir <- pos / sqrt(sum(pos^2))       # Points from origin (0,0,0) toward viewer
@@ -156,18 +248,42 @@ view_matrix_from_pos <- function(pos, up_vec = c(0, 0, 1)) {
   m
 }
 
-# Compute pitch (theta) and roll (phi) angles on the unit sphere from v0 = (0, 0, 1)
-# to a normalized target vector `target`, and optionally visualize the two-step
-# rotation arcs in 3D using `rgl`.
-#
-# Parameters:
-#   target      - Numeric vector of length 3 specifying the destination direction.
-#   plot        - Logical; whether to render the 3D `rgl` scene (default TRUE).
-#   n_steps     - Number of interpolation points sampled along each rotation arc.
-#   show_axes   - Logical; whether to draw +/-X, +/-Y, +/-Z reference axes and labels.
-#   clear_scene - Logical; whether to open a fresh `rgl` device with a white background.
-#   view_pos    - Numeric vector of length 3 defining the camera viewpoint direction
-#                 (defaults to c(-0.5, -0.5, 0.5)) passed to `view_matrix_from_pos()`.
+#' Visualize the Pitch-Then-Roll Rotation to a Target Direction
+#'
+#' Computes the pitch (\eqn{\theta}, about +Y) and roll (\eqn{\phi}, about
+#' +X) angles that bring \eqn{v_0 = (0, 0, 1)} onto \code{target}, and
+#' optionally draws the two rotation arcs on a 3D unit sphere with
+#' \code{rgl}: the pitch arc from \eqn{v_0} to the intermediate point
+#' \eqn{v_1 = R_y(\theta) v_0} (orange), then the roll arc from \eqn{v_1} to
+#' the target (purple), with signed X, Y and Z axes.
+#'
+#' @param target Numeric vector of length 3. Target direction (normalized
+#'   internally).
+#' @param tol Numeric scalar (default = \code{1e-12}). Passed to
+#'   \code{angles_from_target()}.
+#' @param plot Logical (default = \code{TRUE}). If \code{TRUE}, draw the 3D
+#'   scene (requires the \code{rgl} package).
+#' @param n_steps Integer (default = 100). Number of points sampled along each
+#'   rotation arc.
+#' @param clear_scene Logical (default = \code{TRUE}). If \code{TRUE}, open a
+#'   new \code{rgl} device with a white background before drawing.
+#' @param view_pos Numeric vector of length 3 (default =
+#'   \code{c(-0.5, -0.5, 0.5)}). Camera direction, looking at the origin with
+#'   +Z up.
+#'
+#' @return Invisibly, a list with \code{target} (unit target vector),
+#'   \code{intermediate} (\eqn{v_1}), \code{theta_rad}, \code{phi_rad},
+#'   \code{theta_deg} and \code{phi_deg}.
+#'
+#' @examples
+#' res <- plot_pitch_roll_sequence(c(1, 1, 1), plot = FALSE)
+#' res$theta_deg
+#' res$phi_deg
+#' \dontrun{
+#' plot_pitch_roll_sequence(c(1, 1, 1))  # requires rgl
+#' }
+#'
+#' @seealso \code{angles_from_target()}, \code{plot_fibonacci_sphere()}
 #' @export
 plot_pitch_roll_sequence <- function(target,
                                      tol=1e-12,
@@ -189,6 +305,10 @@ plot_pitch_roll_sequence <- function(target,
   v1 <- as.numeric(rot_y(theta) %*% v0)
   
   if (isTRUE(plot)) {
+    if (!requireNamespace("rgl", quietly = TRUE)) {
+      stop("Package 'rgl' is required. Install it with install.packages('rgl').")
+    }
+    
     # Generate `n_steps` evenly spaced pitch angles from 0 to `theta`
     theta_seq <- seq(0, theta, length.out = n_steps)
     
@@ -254,8 +374,8 @@ plot_pitch_roll_sequence <- function(target,
       pts * 1.12,
       texts = c(
         "Start (0,0,1)",
-        sprintf("After Pitch (%.1f°)", theta * 180 / pi),
-        sprintf("Target (Roll %.1f°)", phi * 180 / pi)
+        sprintf("After Pitch (%.1f\u00b0)", theta * 180 / pi),
+        sprintf("Target (Roll %.1f\u00b0)", phi * 180 / pi)
       ),
       col = c("#1971C2", "#D9480F", "#C92A2A"),
       cex = 0.95, font = 2
@@ -279,7 +399,35 @@ plot_pitch_roll_sequence <- function(target,
   ))
 }
 
-# Plot N target points generated by fibonacci_sphere(n) on the unit sphere using rgl.
+#' Plot Fibonacci-Lattice Calibration Targets on the Unit Sphere
+#'
+#' Draws the \code{n} target points from \code{fibonacci_sphere()} on a 3D
+#' unit sphere with \code{rgl}, optionally with a translucent reference
+#' sphere, +X/+Y/+Z axes and pose labels.
+#'
+#' @param n Positive integer. Number of target points.
+#' @param show_sphere Logical (default = \code{TRUE}). Draw a translucent unit
+#'   sphere.
+#' @param sphere_alpha Numeric between 0 and 1 (default = 0.12). Sphere opacity.
+#' @param sphere_col Character (default = \code{"grey80"}). Sphere color.
+#' @param point_col Character (default = \code{"firebrick"}). Point color.
+#' @param point_size Numeric (default = 8). Point size in pixels.
+#' @param show_labels Logical (default = \code{FALSE}). Label points
+#'   \code{"pose_1"}, \code{"pose_2"}, ...
+#' @param show_axes Logical (default = \code{TRUE}). Draw +X, +Y and +Z axes.
+#' @param axis_len Numeric (default = 1.2). Length of the drawn axes.
+#' @param title Character or \code{NULL} (default). Plot title; if
+#'   \code{NULL}, a title stating the number of poses is used.
+#'
+#' @return Invisibly, the \code{n} x 3 matrix of points from
+#'   \code{fibonacci_sphere()}.
+#'
+#' @examples
+#' \dontrun{
+#' plot_fibonacci_sphere(10, show_labels = TRUE)  # requires rgl
+#' }
+#'
+#' @seealso \code{fibonacci_sphere()}, \code{plot_pitch_roll_sequence()}
 #' @export
 plot_fibonacci_sphere <- function(n,
                                   show_sphere = TRUE,

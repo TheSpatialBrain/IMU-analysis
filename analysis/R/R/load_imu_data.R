@@ -463,7 +463,7 @@ load_imu <- function(fname,
   if(verbose) cat("\n=== Physical Unit Scaling ===\n")
   
   if(!is.null(header)) {
-    if(missing_ra) ra <- as.integer(cfg[cfg$item=='Acc range','value'])  # Acc full-scale range (e.g. 2 for ± 2g)
+    if(missing_ra) ra <- as.integer(cfg[cfg$item=='Acc range','value'])  # Acc full-scale range (e.g. 2 for +/- 2g)
     if(missing_rg) rg <- as.integer(cfg[cfg$item=='Gyr range','value'])  # Gyr full-scale range (e.g. 250 for +- 250deg/s)
     ae <- as.integer(cfg[cfg$item=='Acc encoding','value'])  # Acc resolution (2^15 for INT16)
     ge <- as.integer(cfg[cfg$item=='Gyr encoding','value'])  # Gyr resolution (2^15 for INT16)
@@ -480,8 +480,8 @@ load_imu <- function(fname,
     ge <- 2^15
   }
   
-  cat("Accelerometer full scale: ±", ra, " g\n", sep = "")
-  cat("Gyroscope full scale:     ±", rg, " deg/s\n", sep = "")
+  cat("Accelerometer full scale: \u00b1", ra, " g\n", sep = "")
+  cat("Gyroscope full scale:     \u00b1", rg, " deg/s\n", sep = "")
   cat("Sampling frequency:       ", sf, " Hz\n", sep = "")
   
   # Convert raw integers to physical units via full-scale diagonal scaling matrix
@@ -498,7 +498,7 @@ load_imu <- function(fname,
   cat('Gyroscope baseline SD (X, Y, Z):      ', dpaste(round(apply(data[, g], 2, sd), 2), ", ", " & "), ' deg/s\n', sep = '')
   
   # Convert raw thermistor ADC output to degrees Celsius per datasheet specifications
-  # Formula: T (°C) = (Raw_Temp / Sensitivity) + Room_Temp_Offset
+  # Formula: T (deg C) = (Raw_Temp / Sensitivity) + Room_Temp_Offset
   data$temp <- data$temp / 333.87 + 21
   
   # -------------------------------------------------------------------------- #
@@ -590,8 +590,7 @@ load_imu <- function(fname,
 #' resolved from the installed package rather than a \code{ppath} global.
 #'
 #' @seealso
-#' \code{\link{plot_imu_from_data}} for static plots,
-#' \pkg{dygraphs}, \pkg{htmltools}
+#' \code{\link{load_imu}}, \pkg{dygraphs}, \pkg{htmltools}
 #'
 #' @examples
 #' \dontrun{

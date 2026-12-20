@@ -24,7 +24,7 @@ Step-by-step workflow of `compute_offsets()`:
 
 1. **Load unmapped scaled data:** Calls `load_imu(fname, remap = FALSE)` to scale channels to physical units ($g$ and $\text{deg/s}$) from header metadata.
 2. **Derive the immobility threshold:** Computes 3D angular speed $\sqrt{g_X^2 + g_Y^2 + g_Z^2}$, estimates kernel density below $20\,\text{deg/s}$, finds the mode `m` and half-maximum width `fw`, and sets `immth = m + zs * fw`.
-3. **Detect stationary blocks:** Uses `findblocksCpp()` on frames below `immth`, keeping contiguous intervals lasting at least one full sampling period (`frequency(data)`).
+3. **Detect stationary blocks:** Uses `find_blocks()` on frames below `immth`, keeping contiguous intervals lasting at least one full sampling period (`frequency(data)`).
 4. **Trim transition margins:** Excludes `excl%` from the start and end of each detected block to remove turn-on/turn-off transients.
 5. **Estimate gyroscope offsets:** Pools frames across all trimmed holds and takes the mean of `gx`, `gy`, and `gz` (padding with `NA` columns when `stretch = TRUE`).
 6. **Estimate accelerometer offsets (and optional stretch):** Computes per-hold mean `(ax, ay, az)` values, then fits the offsets (and, when `stretch = TRUE`, one stretch factor per axis) by least squares with `fit_acc_calibration()`, so that the calibrated acceleration norm is as close as possible to $1 g$ in every hold. See [`4_computing_offsets.md`](../../../docs/4_computing_offsets.md) for the formulas.

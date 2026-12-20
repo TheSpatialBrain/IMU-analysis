@@ -8,3 +8,4 @@
 ^\.Rproj\.user$
 ^src/.*\.(o|so|dll|dylib)$
 ^dev$
+^LICENSE\.md$

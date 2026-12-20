@@ -1,5 +1,6 @@
 from collections.abc import Sequence
 
+
 def _format_natural_list(items: Sequence[object], sep: str = ", ", last_sep: str = " & ") -> str:
     """Format a sequence of values as a natural-language string (Python equivalent of `dpaste`)."""
     vals = [str(x) for x in items]

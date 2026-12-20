@@ -71,6 +71,22 @@ What `uv sync` does:
 * Creates a project-isolated `.venv/` folder inside the Python project directory.
 * Uses a compatible Python version matching `requires-python` in `pyproject.toml` (and `.python-version` if present), downloading one via `uv` if needed without touching system Python.
 * Installs the exact package versions recorded in `uv.lock` into `.venv/`.
+* Installs this project's own package, `imu_analysis` (from `src/imu_analysis/`), in editable mode: notebooks and scripts can `import imu_analysis`, and edits to its source files take effect without reinstalling.
+
+### Project layout
+
+```
+analysis/python/
+├── pyproject.toml, uv.lock   # project definition and pinned versions
+├── src/imu_analysis/         # the package
+│   ├── io.py                 # load_imu(), header parsing, plot_imu()
+│   ├── calibration.py        # compute_offsets(), fit_acc_calibration()
+│   ├── rotations.py          # pitch-roll poses on a Fibonacci sphere
+│   └── blocks.py             # find_blocks() (contiguous-block detection)
+├── notebooks/                # workshop notebooks (use `import imu_analysis`)
+├── scripts/check_setup.py    # environment check (section 5)
+└── tests/                    # run with `uv run pytest`
+```
 
 ---
 
@@ -155,6 +171,7 @@ python scripts/check_setup.py
 ## 8. Troubleshooting
 
 * **`uv: command not found` (macOS/Linux) or `uv` is not recognized (Windows):** Open a brand-new terminal/PowerShell window after installing `uv`, or run `source ~/.bashrc` (or `source ~/.zshrc`) on Unix shells. Avoid running the installer with `sudo`.
+* **`ModuleNotFoundError: No module named 'imu_analysis'` in a notebook:** The notebook is not using the project's `.venv/` interpreter. Run `uv sync` in the Python project folder, then select the `.venv/` interpreter as the notebook kernel (section 4).
 * **Wrong working directory (`pyproject.toml` not found):** Run `pwd` (macOS/Linux) or `Get-Location` (Windows PowerShell) and `cd` into the folder containing `pyproject.toml` and `uv.lock` before running `uv sync`.
 * **Python version mismatch error during `uv sync` or `uv python pin`:** Check `requires-python` in `pyproject.toml` and `.python-version`, or let `uv` install the required Python version automatically via `uv sync`.
 * **Missing system development libraries on Linux:** If a package fails to build from source on Debian/Ubuntu, read the compiler/header error message, install the required `-dev` system package via `sudo apt-get install ...`, and re-run `uv sync`.

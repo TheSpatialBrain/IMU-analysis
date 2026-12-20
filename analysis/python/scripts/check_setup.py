@@ -2,7 +2,7 @@ import importlib
 import sys
 from pathlib import Path
 
-REQUIRED_PACKAGES = ["numpy", "scipy", "pandas", "matplotlib"]
+REQUIRED_PACKAGES = ["numpy", "scipy", "pandas", "matplotlib", "numba", "imu_analysis"]
 
 print(f"Python: {sys.version.split()[0]} ({sys.platform})")
 print(f"Working directory: {Path.cwd()}")

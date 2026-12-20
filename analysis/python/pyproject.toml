@@ -23,10 +23,8 @@ dev = [
 ]
 
 [tool.pytest.ini_options]
-# Run `uv run pytest` from this folder; "." makes `scripts` importable in tests.
-pythonpath = ["."]
 testpaths = ["tests"]
 
 [tool.setuptools.packages.find]
-where = ["."]
-include = ["imu_utilities*"]
+where = ["src"]
+include = ["imu_analysis*"]

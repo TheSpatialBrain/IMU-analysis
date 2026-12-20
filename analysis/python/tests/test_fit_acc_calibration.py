@@ -16,12 +16,12 @@ import math
 import numpy as np
 import pytest
 
-from scripts.compute_offsets import (
+from imu_analysis.calibration import (
     MIN_HOLDS_OFFSET,
     MIN_HOLDS_STRETCH,
     fit_acc_calibration,
 )
-from scripts.compute_rotation_sequence import fibonacci_sphere
+from imu_analysis.rotations import fibonacci_sphere
 
 TRUE_OFFSETS = np.array([0.025, -0.018, 0.031])
 TRUE_STRETCH = np.array([1.02, 0.97, 1.01])

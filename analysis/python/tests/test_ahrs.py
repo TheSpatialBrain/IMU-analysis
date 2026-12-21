@@ -153,3 +153,46 @@ def test_rejects_invalid_input(kwargs, message):
 def test_ekf_rejects_unknown_frame():
     with pytest.raises(ValueError, match="frame"):
         ekf(np.zeros((10, 3)), np.ones((10, 3)), FREQ, frame="XYZ")
+
+
+# Mahony gyroscope bias (return_bias) ----
+
+
+@pytest.mark.parametrize("dataset", ["simulated", "recorded"])
+def test_mahony_bias_matches_ahrs(request, ahrs_pkg, dataset):
+    # ahrs keeps only the final bias estimate (attribute `b`); compare it with
+    # the last row of our bias history.
+    gyr, acc = request.getfixturevalue(dataset)
+    b0 = np.array([0.01, -0.02, 0.005])
+    reference = ahrs_pkg.filters.Mahony(gyr=gyr, acc=acc, frequency=FREQ, b0=b0.copy())
+    Q, bias = mahony(gyr, acc, FREQ, b0=b0, return_bias=True)
+
+    np.testing.assert_allclose(Q, reference.Q, rtol=0, atol=1e-10)
+    np.testing.assert_allclose(bias[-1], reference.b, rtol=0, atol=1e-12)
+
+
+def test_mahony_return_bias_output():
+    rng = np.random.default_rng(5)
+    gyr = rng.normal(0, 0.5, (100, 3))
+    acc = np.array([0.0, 0.0, 1.0]) + rng.normal(0, 0.01, (100, 3))
+    b0 = np.array([0.1, 0.2, 0.3])
+    Q, bias = mahony(gyr, acc, FREQ, b0=b0, return_bias=True)
+
+    assert bias.shape == (100, 3)
+    np.testing.assert_array_equal(bias[0], b0)
+    np.testing.assert_array_equal(Q, mahony(gyr, acc, FREQ, b0=b0))
+
+
+def test_mahony_estimates_constant_bias_of_horizontal_axes():
+    # Level sensor at rest whose gyroscope has a constant bias. The x and y
+    # biases make the estimate tilt, so the integral term learns them; the z
+    # bias (rotation about the vertical) is not observable from gravity.
+    rng = np.random.default_rng(6)
+    true_bias = np.array([0.02, -0.01, 0.005])  # rad/s
+    n = int(60 * FREQ)
+    gyr = true_bias + rng.normal(0, 1e-3, (n, 3))
+    acc = np.array([0.0, 0.0, 1.0]) + rng.normal(0, 0.005, (n, 3))
+    _, bias = mahony(gyr, acc, FREQ, return_bias=True)
+
+    np.testing.assert_allclose(bias[-1, :2], true_bias[:2], atol=1e-3)
+    assert abs(bias[-1, 2]) < 1e-3  # z bias not learned while the sensor stays level

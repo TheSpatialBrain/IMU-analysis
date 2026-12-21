@@ -169,7 +169,8 @@ def mahony(
     k_I: float = 0.3,
     q0: np.ndarray | None = None,
     b0: np.ndarray | None = None,
-) -> np.ndarray:
+    return_bias: bool = False,
+) -> np.ndarray | tuple[np.ndarray, np.ndarray]:
     """Mahony's nonlinear complementary filter with gyroscope bias estimation (IMU version).
 
     Numba port of `ahrs.filters.Mahony` (0.4.0) with gyroscope and
@@ -190,18 +191,39 @@ def mahony(
     q0 : array-like of shape (4,), optional
         Initial quaternion ``(w, x, y, z)``. Defaults to `acc2q(acc[0])`.
     b0 : array-like of shape (3,), optional
-        Initial gyroscope bias estimate in rad/s. Defaults to zero.
+        Initial gyroscope bias estimate in rad/s. Defaults to zero. For
+        example, the gyroscope offsets from `compute_offsets`, converted to
+        rad/s.
+    return_bias : bool, default=False
+        If True, also return the gyroscope bias estimate at each sample.
 
     Returns
     -------
-    numpy.ndarray of shape (n, 4)
+    Q : numpy.ndarray of shape (n, 4)
         Unit quaternions ``(w, x, y, z)``, one per sample.
+    bias : numpy.ndarray of shape (n, 3)
+        Only if `return_bias` is True: gyroscope bias estimate ``b`` in rad/s
+        after each sample (row 0 is `b0`). The filter subtracts ``b`` from the
+        gyroscope readings.
+
+    Notes
+    -----
+    The integral term accumulates the error between measured and estimated
+    gravity directions: ``b <- b - k_I * e * dt``, with ``e = acc x v``. A
+    constant gyroscope bias makes the estimate tilt steadily, so ``e`` keeps
+    its sign and ``b`` grows until it cancels the bias. ``e`` is always
+    perpendicular to gravity, so at any moment only the bias components that
+    cause tilt errors are corrected; the component about the vertical axis is
+    corrected only as the sensor tilts (different axes becoming horizontal).
+    ``b`` also absorbs sustained linear accelerations, so it is an estimate,
+    not a measurement, of the bias.
     """
     gyr, acc, dt, q0 = _prepare(gyr, acc, frequency, q0)
     b0 = np.zeros(3) if b0 is None else np.asarray(b0, dtype=float)
     if b0.shape != (3,) or not np.all(np.isfinite(b0)):
         raise ValueError("`b0` must be a finite array of shape (3,).")
-    return _mahony_imu(gyr, acc, q0, float(k_P), float(k_I), b0, dt)
+    Q, bias = _mahony_imu(gyr, acc, q0, float(k_P), float(k_I), b0, dt)
+    return (Q, bias) if return_bias else Q
 
 
 def ekf(
@@ -340,11 +362,14 @@ def _mahony_imu(gyr, acc, q0, k_P, k_I, b0, dt):
     n = gyr.shape[0]
     Q = np.empty((n, 4))
     Q[0] = q0
+    B = np.empty((n, 3))
+    B[0] = b0
     b = b0.copy()
     for t in range(1, n):
         gx, gy, gz = gyr[t, 0], gyr[t, 1], gyr[t, 2]
         if gx == 0.0 and gy == 0.0 and gz == 0.0:
             Q[t] = Q[t - 1]
+            B[t] = b
             continue
         qn = math.sqrt(Q[t - 1, 0] ** 2 + Q[t - 1, 1] ** 2 + Q[t - 1, 2] ** 2 + Q[t - 1, 3] ** 2)
         qw, qx, qy, qz = Q[t - 1, 0] / qn, Q[t - 1, 1] / qn, Q[t - 1, 2] / qn, Q[t - 1, 3] / qn
@@ -375,7 +400,8 @@ def _mahony_imu(gyr, acc, q0, k_P, k_I, b0, dt):
         z = qz + 0.5 * (qw * gz + qx * gy - qy * gx) * dt
         r = math.sqrt(w * w + x * x + y * y + z * z)
         Q[t, 0], Q[t, 1], Q[t, 2], Q[t, 3] = w / r, x / r, y / r, z / r
-    return Q
+        B[t] = b
+    return Q, B
 
 
 @njit(cache=True)

@@ -38,6 +38,21 @@ The walkthroughs follow the same three steps in both languages:
 2. Choose a language and follow its installation guide: [Python](analysis/python/README.md) or [R](analysis/R/README.md).
 3. Read the documentation in [`docs/`](docs) and work through the notebooks (Python) or markdowns (R) in order.
 
+### Using the packages in your own projects
+
+Neither package is on PyPI or CRAN: install them from this GitHub repository into your own project. You do not need to download the repository for that.
+
+- **Python:**
+  ```bash
+  uv add "imu-analysis-python @ git+https://github.com/TheSpatialBrain/IMU-analysis#subdirectory=analysis/python"
+  ```
+  Then `import imu_analysis` in your code. For `pip`, installing without Git, pinning a version or updating, see [section 7 of the Python guide](analysis/python/README.md#7-using-imu_analysis-in-your-own-python-project).
+- **R** (needs a C++ compiler, see [prerequisites](analysis/R/README.md#1-prerequisites)):
+  ```r
+  pak::pak("TheSpatialBrain/IMU-analysis/analysis/R")
+  ```
+  Then `library(imuAnalysis)`. For `remotes`, `renv`, pinning a version or updating, see [section 7 of the R guide](analysis/R/README.md#7-using-imuanalysis-in-your-own-r-project).
+
 ## Repository organization
 
 ```

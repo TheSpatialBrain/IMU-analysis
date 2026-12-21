@@ -2,7 +2,10 @@
 
 `analysis/R` is an R package, **imuAnalysis**, with functions to load IMU recordings (`load_imu()`), compute calibration offsets (`compute_offsets()`), generate calibration poses (`generate_pitch_roll_poses()`) and estimate orientation (tilt) with the Madgwick, Mahony and EKF filters (`madgwick()`, `mahony()`, `ekf()`, written in C++). The walkthroughs in `markdowns/` use it.
 
-Installing takes four steps: install R, get the repository, restore the packages it depends on with `renv`, then install `imuAnalysis` itself.
+There are two ways to use `imuAnalysis`:
+
+* **To follow the workshop** (walkthroughs, tests, example data) or to change the package's code: work inside this repository, following sections 1 to 6. This takes four steps: install R, get the repository, restore the packages it depends on with `renv`, then install `imuAnalysis` itself.
+* **To use `imuAnalysis` in a project of your own** (your own scripts or R Markdown/Quarto documents, in another folder): install R and a C++ compiler (section 1), then install the package from GitHub, as described in [section 7](#7-using-imuanalysis-in-your-own-r-project). You do not need to download this repository.
 
 ## 1. Prerequisites
 
@@ -129,9 +132,85 @@ It needs the packages `attachment`, `desc`, `devtools` and `renv`. `attachment` 
 
 ---
 
-## 7. Troubleshooting
+## 7. Using `imuAnalysis` in your own R project
 
-* **`there is no package called 'imuAnalysis'`:** The package is not installed in this project's library yet. Run step 4 from the `analysis/R` folder, then restart R.
+`imuAnalysis` is not on CRAN: `install.packages("imuAnalysis")` will fail (*package 'imuAnalysis' is not available*). Install it directly from this GitHub repository instead. The package lives in the `analysis/R` subfolder of the repository, which the installation command must name. Installing it also installs, from CRAN, the packages it depends on (`dygraphs`, `htmltools`, `Rcpp`, `stringr`).
+
+You need R and a **C++ compiler** (Rtools on Windows, the Xcode Command Line Tools on macOS, `r-base-dev` on Linux: see section 1), since the attitude filters are compiled during installation. Check the compiler with `pkgbuild::has_build_tools(debug = TRUE)` (after `install.packages("pkgbuild")` if needed): it should print `TRUE`.
+
+### 7.1 Installing from GitHub
+
+Run **one** of the following in the R console of your project. With [`pak`](https://pak.r-lib.org/) (recommended; install it once with `install.packages("pak")`):
+
+```r
+pak::pak("TheSpatialBrain/IMU-analysis/analysis/R")
+```
+
+or with `remotes` (install it once with `install.packages("remotes")`):
+
+```r
+remotes::install_github("TheSpatialBrain/IMU-analysis", subdir = "analysis/R")
+```
+
+**If your project uses `renv`**, install with `renv` instead (note the `:` before the subfolder), then record it in your project's `renv.lock`:
+
+```r
+renv::install("TheSpatialBrain/IMU-analysis:analysis/R")
+renv::snapshot()
+```
+
+`renv.lock` then records the exact commit of `imuAnalysis` that was installed, and `renv::restore()` reinstalls that same version on another computer (it needs a C++ compiler too).
+
+Then, in your scripts:
+
+```r
+library(imuAnalysis)
+
+imu <- load_imu("path/to/recording.txt")  # time series (ts): ax, ay, az (g), gx, gy, gz (deg/s), ...
+q <- ekf(imu[, c("gx", "gy", "gz")] * pi / 180,  # deg/s -> rad/s
+         imu[, c("ax", "ay", "az")],
+         frequency = frequency(imu), frame = "NED")
+df <- data.frame(time = as.numeric(time(imu)), imu, q)  # signals and quaternions (w, x, y, z)
+plot_imu_dg(df, tlim = c(0, 60))  # acceleration (gravitational and not) and angular velocity, first minute
+```
+
+Combine the signals and the quaternions in a data frame as above: `cbind(imu, q)` would rename the columns of a time series (`imu.ax`, `q.w`, ...), which `plot_imu_dg()` does not recognize. The walkthroughs (`markdowns/`) show the complete workflow, including the offsets and the filters' parameters. Help pages: `help(package = "imuAnalysis")`.
+
+### 7.2 Updating, or choosing a version
+
+To **update** to the latest version on GitHub, run the installation command again, then restart R (with `renv`, also run `renv::snapshot()`).
+
+For reproducible analyses (e.g. for a publication), you can install a given version: add `@` and a commit, branch or tag name. For example, for commit `d53da36` (copy commit identifiers from the repository's [commit history](https://github.com/TheSpatialBrain/IMU-analysis/commits/main)):
+
+```r
+pak::pak("TheSpatialBrain/IMU-analysis/analysis/R@d53da36")
+remotes::install_github("TheSpatialBrain/IMU-analysis", subdir = "analysis/R", ref = "d53da36")
+renv::install("TheSpatialBrain/IMU-analysis:analysis/R@d53da36")
+```
+
+`packageDescription("imuAnalysis")$RemoteSha` shows the commit that is installed.
+
+### 7.3 From a local copy, to change `imuAnalysis` while using it
+
+If you want to modify `imuAnalysis`, download this repository (section 2), then install your local copy from your project (adapt the path to where you put the repository):
+
+```r
+install.packages("path/to/IMU-analysis/analysis/R", repos = NULL, type = "source")
+```
+
+Run it again, and restart R, after each change. While developing, `devtools::load_all("path/to/IMU-analysis/analysis/R")` loads the current code without installing it.
+
+### 7.4 What is not included
+
+The package contains the functions and their help pages only. The example recordings (`data/`), the walkthroughs and the documentation (`docs/`) stay in this repository: download it (section 2) to use them. The welcome banner printed in section 4 comes from this repository's `.Rprofile`, so it does not appear in your own projects.
+
+---
+
+## 8. Troubleshooting
+
+* **`there is no package called 'imuAnalysis'`:** The package is not installed in this project's library yet. In this repository, run step 4 from the `analysis/R` folder; in your own project, install it as in section 7. Then restart R. (Each `renv` project has its own library: a package installed in one is not seen by the others.)
+* **`package 'imuAnalysis' is not available` with `install.packages("imuAnalysis")`:** The package is not on CRAN; install it from GitHub as in section 7.
+* **Installing from GitHub fails with `HTTP error 403` or a message about the GitHub API rate limit:** GitHub limits anonymous downloads. Wait an hour, or create a free GitHub personal access token and give it to R, as explained in the [`usethis` guide](https://usethis.r-lib.org/articles/git-credentials.html), then try again.
 * **Changes to `R/*.R` have no effect:** Reinstall the package (step 4) and restart R.
 * **3D plots (`plot_fibonacci_sphere()`, `plot_pitch_roll_sequence()`) fail with "Package 'rgl' is required":** `rgl` is optional; install it with `renv::install("rgl")` (it is listed in `renv.lock`, so `renv::restore()` normally installs it).
 * **Installing `imuAnalysis` fails with a compiler error (e.g. `make: not found`, `g++: command not found`, or a message about Rtools):** The C++ compiler is missing or not found; install it as described in step 1 for your system, restart RStudio or Positron, check it with `pkgbuild::has_build_tools(debug = TRUE)`, and run step 4 again.

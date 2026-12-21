@@ -4,7 +4,15 @@
 \alias{load_imu}
 \title{Load, Preprocess, and Transform MPTek IMU Data}
 \usage{
-load_imu(fname, ra = 2, rg = 1000, sf = 300, remap = TRUE, verbose = TRUE)
+load_imu(
+  fname,
+  ra = 2,
+  rg = 1000,
+  sf = 300,
+  remap = TRUE,
+  verbose = TRUE,
+  offsets = NULL
+)
 }
 \arguments{
 \item{fname}{Character string. Full file path to the raw IMU ASCII data file.}
@@ -29,6 +37,12 @@ lateral/left ear, \eqn{+z}: dorsal/upward).}
 
 \item{verbose}{Logical. If \code{TRUE} (default), prints execution milestones,
 data integrity alerts, and diagnostic baseline statistics to the console.}
+
+\item{offsets}{Optional output of \code{compute_offsets()} for this IMU. If
+given, the offsets (and stretch factors) are subtracted with
+\code{subtract_offsets()} after scaling and before the reference frame
+alignment, i.e. in the sensor's own axes, in which \code{compute_offsets()}
+computes them. Default \code{NULL}: no correction.}
 }
 \value{
 An invisible multivariate time-series object
@@ -78,6 +92,9 @@ and names the 8 columns \code{ax, ay, az, gx, gy, gz, temp, sync}.
 acceleration norm and gyroscope baseline standard deviations, converts
 \code{temp} to degrees Celsius (\eqn{T = \text{ADC} / 333.87 + 21}),
 and coerces \code{sync} to integer.
+\item \bold{Offset Correction (\code{offsets}):} When \code{offsets} is
+given, subtracts them with \code{subtract_offsets()}, in the
+sensor's own axes.
 \item \bold{Reference Frame Alignment (\code{remap}):} When
 \code{remap = TRUE}, rotates accelerometer and gyroscope vectors
 \eqn{+\pi/4} rad CCW around Z via \code{rotate_V_CCW_about_z()} and

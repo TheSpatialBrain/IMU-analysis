@@ -67,3 +67,72 @@ interpolate_saturated <- function(X, threshold) {
   }
   values
 }
+
+#' Subtract Offsets From Accelerometer and Gyroscope Signals
+#'
+#' Corrects the accelerometer and gyroscope with the offsets (and stretch
+#' factors) returned by \code{compute_offsets()}: the corrected signals are
+#' \code{gyr - offset_gyr} and \code{stretch * (acc - offset_acc)}, per axis
+#' (no stretch if \code{offsets} has no stretch columns), as in the
+#' calibration model of \code{fit_acc_calibration()}. Same results as
+#' \code{subtract_offsets()} in the Python package \code{imu_analysis}.
+#'
+#' The offsets are computed in the sensor's own axes (\code{compute_offsets()}
+#' loads the data with \code{remap = FALSE}): apply them before any change of
+#' axes, e.g. with \code{load_imu(..., offsets = offsets)}, which does so before
+#' aligning the axes to the head reference frame.
+#'
+#' @param data IMU signals: a data frame, matrix or multivariate time series
+#'   (\code{ts}, as returned by \code{load_imu(..., remap = FALSE)}) with
+#'   named columns. Other columns (temperature, ...) are kept unchanged.
+#' @param offsets Output of \code{compute_offsets()}: a matrix (or data frame)
+#'   with rows \code{acc} and \code{gyr} and columns \code{offset.x},
+#'   \code{offset.y}, \code{offset.z} and, optionally, \code{stretch.x},
+#'   \code{stretch.y}, \code{stretch.z} (used for the accelerometer only).
+#' @param col_acc,col_gyr Character vectors: names of the three accelerometer
+#'   and gyroscope columns of \code{data}.
+#'
+#' @return A corrected copy of \code{data}, of the same class (data frame,
+#'   matrix or \code{ts}) and with the same columns.
+#'
+#' @examples
+#' data <- data.frame(ax = c(0.1, 0.5), ay = c(0, 0.2), az = c(1, 0.9),
+#'                    gx = c(1, 2), gy = c(0, -1), gz = c(10, 10))
+#' offsets <- rbind(acc = c(offset.x = 0.1, offset.y = -0.2, offset.z = 0.05),
+#'                  gyr = c(offset.x = 1, offset.y = 2, offset.z = 3))
+#' subtract_offsets(data, offsets)
+#'
+#' @export
+subtract_offsets <- function(data, offsets, col_acc = c("ax", "ay", "az"), col_gyr = c("gx", "gy", "gz")) {
+  o_cols <- c("offset.x", "offset.y", "offset.z")
+  s_cols <- c("stretch.x", "stretch.y", "stretch.z")
+  offsets <- as.matrix(offsets)
+  if (!all(c("acc", "gyr") %in% rownames(offsets)) || !all(o_cols %in% colnames(offsets))) {
+    stop("`offsets` must have rows 'acc' and 'gyr' and columns offset.x, offset.y, offset.z.", call. = FALSE)
+  }
+  missing_cols <- setdiff(c(col_acc, col_gyr), colnames(data))
+  if (length(missing_cols) > 0) {
+    stop(sprintf("`data` has no column(s) %s.", paste(missing_cols, collapse = ", ")), call. = FALSE)
+  }
+  o_acc <- as.numeric(offsets["acc", o_cols])
+  o_gyr <- as.numeric(offsets["gyr", o_cols])
+  stretch <- NULL
+  if (any(s_cols %in% colnames(offsets))) {
+    if (!all(s_cols %in% colnames(offsets))) {
+      stop("`offsets` must have all three stretch columns, or none.", call. = FALSE)
+    }
+    stretch <- as.numeric(offsets["acc", s_cols])
+  }
+  if (any(!is.finite(o_acc))) stop("The accelerometer offsets must be finite numbers.", call. = FALSE)
+  if (any(!is.finite(o_gyr))) stop("The gyroscope offsets must be finite numbers.", call. = FALSE)
+  if (!is.null(stretch) && any(!is.finite(stretch))) stop("The stretch factors must be finite numbers.", call. = FALSE)
+
+  acc <- sweep(as.matrix(data[, col_acc]), 2, o_acc)
+  if (!is.null(stretch)) acc <- sweep(acc, 2, stretch, "*")
+  gyr <- sweep(as.matrix(data[, col_gyr]), 2, o_gyr)
+
+  out <- data
+  out[, col_acc] <- acc
+  out[, col_gyr] <- gyr
+  out
+}

@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 
 from ._utils import _format_natural_list
+from .preprocessing import subtract_offsets
 
 # IMU header ----
 
@@ -278,6 +279,7 @@ def load_imu(
     sf: float | None = None,
     remap: bool = True,
     verbose: bool = True,
+    offsets: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     """Load, preprocess, and optionally remap raw MPTek IMU ASCII data into a DataFrame.
 
@@ -308,6 +310,11 @@ def load_imu(
     verbose : bool, default=True
         If ``True``, prints execution milestones, integrity alerts, and baseline
         diagnostics.
+    offsets : pandas.DataFrame, optional
+        Output of `compute_offsets()` for this IMU. If given, the offsets (and
+        stretch factors) are subtracted with `subtract_offsets()` after scaling
+        and before the reference frame alignment, i.e. in the sensor's own axes,
+        in which `compute_offsets()` computes them.
 
     Returns
     -------
@@ -536,8 +543,14 @@ def load_imu(
     data["temp"] = data["temp"] / 333.87 + 21.0
 
     # ---------------------------------------------------------------------- #
-    # 8. Reference Frame Alignment (Optional)
+    # 8. Offset Correction & Reference Frame Alignment (Optional)
     # ---------------------------------------------------------------------- #
+    # Offsets are computed in the sensor's own axes: subtract them before remapping
+    if offsets is not None:
+        if verbose:
+            print("\n=== Offset Correction ===")
+        data = subtract_offsets(data, offsets, col_acc=acc_cols, col_gyr=gyr_cols)
+
     if remap:
         if verbose:
             print("\n=== Reference Frame Alignment ===")

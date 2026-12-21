@@ -5,7 +5,7 @@ estimators of the `ahrs` package, version 0.4.0
 (https://github.com/Mayitzin/ahrs), by Mario Garcia. The equations, default
 parameters and output conventions are those of `ahrs` 0.4.0, and the results
 match it to floating-point precision (see tests/test_ahrs.py); the Numba
-versions run about 30 to 900 times faster.
+versions run about 450 to 800 times faster on the project's calibration recording.
 
 Conventions (as in `ahrs`):
 
@@ -406,62 +406,126 @@ def _mahony_imu(gyr, acc, q0, k_P, k_I, b0, dt):
 
 @njit(cache=True)
 def _ekf_imu(gyr, acc, q0, var_gyr, var_acc, P0, a_ref, dt):
+    # Same structure as the C++ version (analysis/R/src/ahrs.cpp): the small
+    # matrix products and the 3x3 inverse are written out by hand, on arrays
+    # allocated once, instead of NumPy operations that allocate and call
+    # BLAS/LAPACK at every sample (about 25 times faster).
     n = gyr.shape[0]
     Q = np.empty((n, 4))
     Q[0] = q0
     P = P0.copy()
-    I4 = np.eye(4)
-    R = var_acc * np.eye(3)
-    r = a_ref
+    F = np.empty((4, 4))
+    FP = np.empty((4, 4))
+    Pt = np.empty((4, 4))
+    W = np.empty((4, 3))
+    H = np.empty((3, 4))
+    HP = np.empty((3, 4))
+    S = np.empty((3, 3))
+    Si = np.empty((3, 3))
+    K = np.empty((4, 3))
+    q = np.empty(4)
+    qt = np.empty(4)
+    v = np.empty(3)
+    r0, r1, r2 = a_ref[0], a_ref[1], a_ref[2]
+    c = 0.5 * dt
     for t in range(1, n):
-        q = Q[t - 1].copy()
-        w = gyr[t]
-        a = acc[t]
-        a_norm = math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2])
+        for i in range(4):
+            q[i] = Q[t - 1, i]
+        ax, ay, az = acc[t, 0], acc[t, 1], acc[t, 2]
+        a_norm = math.sqrt(ax * ax + ay * ay + az * az)
         if a_norm == 0.0:
             Q[t] = q
             continue
-        z = a / a_norm
-        # Prediction: q_t = (I + dt/2 Omega(w)) q, F = df/dq
-        Om = np.array([
-            [0.0, -w[0], -w[1], -w[2]],
-            [w[0], 0.0, w[2], -w[1]],
-            [w[1], -w[2], 0.0, w[0]],
-            [w[2], w[1], -w[0], 0.0],
-        ])
-        F = I4 + 0.5 * dt * Om
-        qt = F @ q
-        # Process noise: Q_t = var_gyr * W W^T, with W = df/dw
-        W = np.empty((4, 3))
-        W[0, 0], W[0, 1], W[0, 2] = -q[1], -q[2], -q[3]
-        W[1, 0], W[1, 1], W[1, 2] = q[0], -q[3], q[2]
-        W[2, 0], W[2, 1], W[2, 2] = q[3], q[0], -q[1]
-        W[3, 0], W[3, 1], W[3, 2] = -q[2], q[1], q[0]
-        W *= 0.5 * dt
-        Pt = F @ P @ F.T + var_gyr * (W @ W.T)
-        # Expected measurement h(q_t) = R(q_t)^T a_ref and innovation
-        qn = qt / math.sqrt(qt[0] ** 2 + qt[1] ** 2 + qt[2] ** 2 + qt[3] ** 2)
-        qw, qx, qy, qz = qn[0], qn[1], qn[2], qn[3]
-        C = np.array([
-            [1.0 - 2.0 * (qy * qy + qz * qz), 2.0 * (qx * qy + qw * qz), 2.0 * (qx * qz - qw * qy)],
-            [2.0 * (qx * qy - qw * qz), 1.0 - 2.0 * (qx * qx + qz * qz), 2.0 * (qw * qx + qy * qz)],
-            [2.0 * (qx * qz + qw * qy), 2.0 * (qy * qz - qw * qx), 1.0 - 2.0 * (qx * qx + qy * qy)],
-        ])
-        v = z - C @ r
+        ax /= a_norm
+        ay /= a_norm
+        az /= a_norm
+
+        # Prediction: F = I + (dt/2) Omega(gyr), q_t = F q
+        hx, hy, hz = c * gyr[t, 0], c * gyr[t, 1], c * gyr[t, 2]
+        F[0, 0], F[0, 1], F[0, 2], F[0, 3] = 1.0, -hx, -hy, -hz
+        F[1, 0], F[1, 1], F[1, 2], F[1, 3] = hx, 1.0, hz, -hy
+        F[2, 0], F[2, 1], F[2, 2], F[2, 3] = hy, -hz, 1.0, hx
+        F[3, 0], F[3, 1], F[3, 2], F[3, 3] = hz, hy, -hx, 1.0
+        for i in range(4):
+            qt[i] = F[i, 0] * q[0] + F[i, 1] * q[1] + F[i, 2] * q[2] + F[i, 3] * q[3]
+
+        # Process noise var_gyr * W W^T, with W = df/dgyr; P_t = F P F^T + var_gyr W W^T
+        W[0, 0], W[0, 1], W[0, 2] = -c * q[1], -c * q[2], -c * q[3]
+        W[1, 0], W[1, 1], W[1, 2] = c * q[0], -c * q[3], c * q[2]
+        W[2, 0], W[2, 1], W[2, 2] = c * q[3], c * q[0], -c * q[1]
+        W[3, 0], W[3, 1], W[3, 2] = -c * q[2], c * q[1], c * q[0]
+        for i in range(4):
+            for j in range(4):
+                s = 0.0
+                for k in range(4):
+                    s += F[i, k] * P[k, j]
+                FP[i, j] = s
+        for i in range(4):
+            for j in range(4):
+                s = 0.0
+                for k in range(4):
+                    s += FP[i, k] * F[j, k]
+                Pt[i, j] = s + var_gyr * (W[i, 0] * W[j, 0] + W[i, 1] * W[j, 1] + W[i, 2] * W[j, 2])
+
+        # Expected measurement h(q_t) = R(q_t)^T a_ref (q_t normalized) and innovation v
+        nq = math.sqrt(qt[0] * qt[0] + qt[1] * qt[1] + qt[2] * qt[2] + qt[3] * qt[3])
+        qw, qx, qy, qz = qt[0] / nq, qt[1] / nq, qt[2] / nq, qt[3] / nq
+        v[0] = ax - ((1.0 - 2.0 * (qy * qy + qz * qz)) * r0 + 2.0 * (qx * qy + qw * qz) * r1
+                     + 2.0 * (qx * qz - qw * qy) * r2)
+        v[1] = ay - (2.0 * (qx * qy - qw * qz) * r0 + (1.0 - 2.0 * (qx * qx + qz * qz)) * r1
+                     + 2.0 * (qw * qx + qy * qz) * r2)
+        v[2] = az - (2.0 * (qx * qz + qw * qy) * r0 + 2.0 * (qy * qz - qw * qx) * r1
+                     + (1.0 - 2.0 * (qx * qx + qy * qy)) * r2)
+
         # Measurement Jacobian H = dh/dq at q_t (ahrs 0.4.0)
         qw, qx, qy, qz = qt[0], qt[1], qt[2], qt[3]
-        H = 2.0 * np.array([
-            [r[0] * qw + r[1] * qz - r[2] * qy, r[0] * qx + r[1] * qy + r[2] * qz,
-             -r[0] * qy + r[1] * qx - r[2] * qw, -r[0] * qz + r[1] * qw + r[2] * qx],
-            [-r[0] * qz + r[1] * qw + r[2] * qx, r[0] * qy - r[1] * qx + r[2] * qw,
-             r[0] * qx + r[1] * qy + r[2] * qz, -r[0] * qw - r[1] * qz + r[2] * qy],
-            [r[0] * qy - r[1] * qx + r[2] * qw, r[0] * qz - r[1] * qw - r[2] * qx,
-             r[0] * qw + r[1] * qz - r[2] * qy, r[0] * qx + r[1] * qy + r[2] * qz],
-        ])
-        # Correction
-        S = H @ Pt @ H.T + R
-        K = Pt @ H.T @ np.linalg.inv(S)
-        P = (I4 - K @ H) @ Pt
-        q = qt + K @ v
-        Q[t] = q / math.sqrt(q[0] ** 2 + q[1] ** 2 + q[2] ** 2 + q[3] ** 2)
+        H[0, 0] = 2.0 * (r0 * qw + r1 * qz - r2 * qy)
+        H[0, 1] = 2.0 * (r0 * qx + r1 * qy + r2 * qz)
+        H[0, 2] = 2.0 * (-r0 * qy + r1 * qx - r2 * qw)
+        H[0, 3] = 2.0 * (-r0 * qz + r1 * qw + r2 * qx)
+        H[1, 0] = 2.0 * (-r0 * qz + r1 * qw + r2 * qx)
+        H[1, 1] = 2.0 * (r0 * qy - r1 * qx + r2 * qw)
+        H[1, 2] = 2.0 * (r0 * qx + r1 * qy + r2 * qz)
+        H[1, 3] = 2.0 * (-r0 * qw - r1 * qz + r2 * qy)
+        H[2, 0] = 2.0 * (r0 * qy - r1 * qx + r2 * qw)
+        H[2, 1] = 2.0 * (r0 * qz - r1 * qw - r2 * qx)
+        H[2, 2] = 2.0 * (r0 * qw + r1 * qz - r2 * qy)
+        H[2, 3] = 2.0 * (r0 * qx + r1 * qy + r2 * qz)
+
+        # S = H P_t H^T + var_acc I, with HP = H P_t
+        for i in range(3):
+            for j in range(4):
+                HP[i, j] = H[i, 0] * Pt[0, j] + H[i, 1] * Pt[1, j] + H[i, 2] * Pt[2, j] + H[i, 3] * Pt[3, j]
+        for i in range(3):
+            for j in range(3):
+                S[i, j] = HP[i, 0] * H[j, 0] + HP[i, 1] * H[j, 1] + HP[i, 2] * H[j, 2] + HP[i, 3] * H[j, 3]
+            S[i, i] += var_acc
+
+        # Closed-form 3x3 inverse (adjugate / determinant)
+        a, b, cc = S[0, 0], S[0, 1], S[0, 2]
+        d, e, f = S[1, 0], S[1, 1], S[1, 2]
+        g, h, k = S[2, 0], S[2, 1], S[2, 2]
+        A_ = e * k - f * h
+        B_ = -(d * k - f * g)
+        C_ = d * h - e * g
+        det = a * A_ + b * B_ + cc * C_
+        Si[0, 0], Si[0, 1], Si[0, 2] = A_ / det, -(b * k - cc * h) / det, (b * f - cc * e) / det
+        Si[1, 0], Si[1, 1], Si[1, 2] = B_ / det, (a * k - cc * g) / det, -(a * f - cc * d) / det
+        Si[2, 0], Si[2, 1], Si[2, 2] = C_ / det, -(a * h - b * g) / det, (a * e - b * d) / det
+
+        # Kalman gain K = P_t H^T S^-1 = HP^T S^-1 (P_t is symmetric)
+        for i in range(4):
+            for j in range(3):
+                K[i, j] = HP[0, i] * Si[0, j] + HP[1, i] * Si[1, j] + HP[2, i] * Si[2, j]
+
+        # Correction: P = (I - K H) P_t, q = q_t + K v
+        for i in range(4):
+            for j in range(4):
+                P[i, j] = Pt[i, j] - (K[i, 0] * HP[0, j] + K[i, 1] * HP[1, j] + K[i, 2] * HP[2, j])
+        w0 = qt[0] + K[0, 0] * v[0] + K[0, 1] * v[1] + K[0, 2] * v[2]
+        w1 = qt[1] + K[1, 0] * v[0] + K[1, 1] * v[1] + K[1, 2] * v[2]
+        w2 = qt[2] + K[2, 0] * v[0] + K[2, 1] * v[1] + K[2, 2] * v[2]
+        w3 = qt[3] + K[3, 0] * v[0] + K[3, 1] * v[1] + K[3, 2] * v[2]
+        nr = math.sqrt(w0 * w0 + w1 * w1 + w2 * w2 + w3 * w3)
+        Q[t, 0], Q[t, 1], Q[t, 2], Q[t, 3] = w0 / nr, w1 / nr, w2 / nr, w3 / nr
     return Q

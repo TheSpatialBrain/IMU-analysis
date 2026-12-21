@@ -180,18 +180,14 @@ This needs **Git** to be installed (check with `git --version`; on Windows, inst
 Then use it in your scripts or notebooks (run them with `uv run`, or select the project's `.venv/` interpreter in your editor as in section 4):
 
 ```python
-import numpy as np
 import imu_analysis as ia
 
-imu = ia.load_imu("path/to/recording.txt")            # columns: time, ax, ay, az, gx, gy, gz
-sr = 1 / imu["time"].diff().median()                  # sampling rate, Hz
-gyr = np.radians(imu[["gx", "gy", "gz"]].to_numpy())  # deg/s -> rad/s
-acc = imu[["ax", "ay", "az"]].to_numpy()              # g
-imu[["qw", "qx", "qy", "qz"]] = ia.ekf(gyr, acc, frequency=sr, frame="NED")
-ia.plot_imu(imu, tlim=(0, 60))  # acceleration (gravitational and not) and angular velocity, first minute
+offsets = ia.compute_offsets("path/to/calibration_recording.txt")  # same IMU
+imu = ia.load_imu("path/to/recording.txt", offsets=offsets, apply_filter=True)
+ia.plot_imu(imu, tlim=(0, 60))  # first minute
 ```
 
-The notebooks (`notebooks/`) show the complete workflow, including the offsets and the filters' parameters.
+`load_imu()` subtracts the offsets, expresses the signals in the head reference frame and, with `apply_filter=True`, estimates the attitude with the EKF (`filter_type="madgwick"` or `"mahony"` for the other filters): `imu` has the columns `time`, `ax, ay, az` (g), `gx, gy, gz` (deg/s), `temp` and the quaternions `qw, qx, qy, qz`. `plot_imu()` then shows the gravitational acceleration (over the raw acceleration), the non-gravitational acceleration and the angular velocity. The notebooks (`notebooks/`) show each step in detail, including how to run the filters with other settings.
 
 **Updating** to the latest version of `imu_analysis` on GitHub:
 

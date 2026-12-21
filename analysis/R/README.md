@@ -166,15 +166,12 @@ Then, in your scripts:
 ```r
 library(imuAnalysis)
 
-imu <- load_imu("path/to/recording.txt")  # time series (ts): ax, ay, az (g), gx, gy, gz (deg/s), ...
-q <- ekf(imu[, c("gx", "gy", "gz")] * pi / 180,  # deg/s -> rad/s
-         imu[, c("ax", "ay", "az")],
-         frequency = frequency(imu), frame = "NED")
-df <- data.frame(time = as.numeric(time(imu)), imu, q)  # signals and quaternions (w, x, y, z)
-plot_imu_dg(df, tlim = c(0, 60))  # acceleration (gravitational and not) and angular velocity, first minute
+offsets <- compute_offsets("path/to/calibration_recording.txt")  # same IMU
+imu <- load_imu("path/to/recording.txt", offsets = offsets, apply_filter = TRUE)
+plot_imu_dg(imu, tlim = c(0, 60))  # first minute
 ```
 
-Combine the signals and the quaternions in a data frame as above: `cbind(imu, q)` would rename the columns of a time series (`imu.ax`, `q.w`, ...), which `plot_imu_dg()` does not recognize. The walkthroughs (`markdowns/`) show the complete workflow, including the offsets and the filters' parameters. Help pages: `help(package = "imuAnalysis")`.
+`load_imu()` subtracts the offsets, expresses the signals in the head reference frame and, with `apply_filter = TRUE`, estimates the attitude with the EKF (`filter_type = "madgwick"` or `"mahony"` for the other filters): `imu` is a time series (`ts`) with the columns `ax, ay, az` (g), `gx, gy, gz` (deg/s), `temp` and the quaternions `qw, qx, qy, qz`. `plot_imu_dg()` then shows the gravitational acceleration (over the raw acceleration), the non-gravitational acceleration and the angular velocity. The walkthroughs (`markdowns/`) show each step in detail, including how to run the filters with other settings. Help pages: `help(package = "imuAnalysis")`.
 
 ### 7.2 Updating, or choosing a version
 

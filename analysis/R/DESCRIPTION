@@ -6,9 +6,6 @@ Authors@R:
 Description: R scripts and pipelines for IMU data calibration and
     analysis.
 License: MIT + file LICENSE
-Copyright: src/ahrs.cpp and R/ahrs.R are derived from the 'ahrs' Python
-    package (version 0.4.0) by Mario García, MIT License; see the notice in
-    src/ahrs.cpp.
 Imports:
     dygraphs,
     graphics,
@@ -18,12 +15,15 @@ Imports:
     stats,
     stringr,
     utils
-LinkingTo: 
-    Rcpp
 Suggests: 
     rgl,
     testthat (>= 3.0.0)
+LinkingTo: 
+    Rcpp
 Config/roxygen2/version: 8.1.2
 Config/testthat/edition: 3
+Copyright: src/ahrs.cpp and R/ahrs.R are derived from the 'ahrs' Python
+    package (version 0.4.0) by Mario García, MIT License; see the notice
+    in src/ahrs.cpp.
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)

@@ -1,4 +1,4 @@
-"""IMU analysis tools: data loading, calibration, rotations and block detection.
+"""IMU analysis tools: data loading, calibration, rotations, block detection and attitude filters.
 
 Modules
 -------
@@ -7,10 +7,13 @@ imu_analysis.calibration  Gyroscope and accelerometer offsets (`compute_offsets`
                           `fit_acc_calibration`).
 imu_analysis.rotations    Pitch-roll poses on a Fibonacci sphere and their plots.
 imu_analysis.blocks       Contiguous-block detection (`find_blocks`).
+imu_analysis.ahrs         Attitude filters accelerated with Numba (`madgwick`, `mahony`,
+                          `ekf`), ported from the `ahrs` package.
 """
 
 from importlib.metadata import PackageNotFoundError, version
 
+from .ahrs import acc2q, ekf, gravity_in_sensor_frame, madgwick, mahony
 from .blocks import find_block_bounds, find_blocks
 from .calibration import compute_offsets, fit_acc_calibration
 from .io import load_imu, parse_imu_header, plot_imu
@@ -23,12 +26,17 @@ except PackageNotFoundError:
 
 __all__ = [
     "__version__",
+    "acc2q",
     "compute_offsets",
+    "ekf",
     "find_block_bounds",
     "find_blocks",
     "fit_acc_calibration",
     "generate_pitch_roll_poses",
+    "gravity_in_sensor_frame",
     "load_imu",
+    "madgwick",
+    "mahony",
     "parse_imu_header",
     "plot_imu",
 ]

@@ -68,3 +68,11 @@ Frequency = 300
 ## 3. Plotting IMU data
 
 `plot_imu_dg()` renders a synchronized, interactive HTML/JavaScript visualization of the output of `load_imu()`. It is designed for exploratory quality control and event inspection rather than static publication figures.
+
+```R
+plot_imu_dg(imu, tlim = c(0, 60))  # first minute; zoom with the mouse or the range selector
+```
+
+The panels share their time axis: zooming in one zooms all of them. Long recordings are slow to display, so `tlim` (in s) limits the plot to a time window.
+
+`plot_imu_dg()` finds the columns from their names (`ax`, `acc_x`, `gyro_x`, ...). When the data also holds the output of an attitude filter (quaternions, or gravitational acceleration columns such as `AGx` or `ax_G`), it shows the gravitational acceleration over the raw acceleration, the non-gravitational acceleration and the angular velocity in three panels: see walkthrough 4, [section 5](4_running_ahrs_filters.md#5-gravitational-and-non-gravitational-acceleration).

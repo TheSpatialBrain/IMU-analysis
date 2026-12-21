@@ -86,7 +86,7 @@ def _lighten(color: str, amount: float) -> tuple[float, float, float]:
     return tuple(rgb + (1.0 - rgb) * amount)
 
 
-def plot_imu_ahrs(
+def plot_imu(
     data: pd.DataFrame,
     sr: float | None = None,
     tlim: tuple[float, float] | None = None,
@@ -109,6 +109,11 @@ def plot_imu_ahrs(
       in lighter colors; the non-gravitational acceleration (its columns, or
       raw minus gravitational acceleration); the angular velocity.
 
+    The columns of `load_imu()` (``time``, ``ax`` ... ``gz``) give the two
+    panels; add the output of an AHRS filter, e.g.
+    ``df.join(pd.DataFrame(q, columns=["qw", "qx", "qy", "qz"]))``, to get the
+    three.
+
     Quaternions are assumed to follow the conventions of this package (order
     given by their names, rotation from the sensor to the Earth frame, gravity
     reference ``(0, 0, 1)`` as with ``frame="NED"``).
@@ -119,7 +124,8 @@ def plot_imu_ahrs(
         IMU signals (e.g. from `load_imu()`), possibly with AHRS outputs.
     sr : float, optional
         Sampling rate (Hz), used for the time axis when `data` has no ``time``
-        column. Without either, samples are numbered from 0.
+        column. Without either, a numeric index other than the default
+        ``RangeIndex`` is used as time; otherwise samples are numbered from 0.
     tlim : (float, float), optional
         Time range to plot, in the units of the time axis.
     title : str, optional
@@ -160,6 +166,8 @@ def plot_imu_ahrs(
         t, xlabel = data[time_col].to_numpy(dtype=float), "Time (s)"
     elif sr is not None:
         t, xlabel = np.arange(len(data)) / float(sr), "Time (s)"
+    elif not isinstance(data.index, pd.RangeIndex) and pd.api.types.is_numeric_dtype(data.index):
+        t, xlabel = data.index.to_numpy(dtype=float), "Time (s)"
     else:
         t, xlabel = np.arange(len(data), dtype=float), "Sample"
     keep = np.ones(len(data), dtype=bool) if tlim is None else (t >= tlim[0]) & (t <= tlim[1])

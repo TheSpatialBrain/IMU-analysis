@@ -202,6 +202,12 @@ legend("topright", inset = c(-0.08, 0), xpd = TRUE, bty = "n", col = rgb, lty = 
   <figcaption><em>Figure 1: Gravitational acceleration estimated by the EKF (solid lines) and the Madgwick filter (dashed lines), non-gravitational acceleration (EKF) and angular velocity, over 5 s of the example recording.</em></figcaption>
 </figure>
 
+To explore the whole recording, `plot_imu_dg()` draws the same three panels for one filter, interactively. It finds the quaternions among the columns and computes the gravitational and non-gravitational acceleration itself (raw acceleration in lighter colors under the gravitational acceleration):
+
+```R
+plot_imu_dg(cbind(df, q_ekf), tlim = c(85, 95))
+```
+
 ---
 
 ## 6. Comparing the filters

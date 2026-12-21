@@ -79,13 +79,13 @@ What `uv sync` does:
 analysis/python/
 ├── pyproject.toml, uv.lock   # project definition and pinned versions
 ├── src/imu_analysis/         # the package
-│   ├── io.py                 # load_imu(), header parsing, plot_imu()
+│   ├── io.py                 # load_imu(), header parsing
 │   ├── calibration.py        # compute_offsets(), fit_acc_calibration()
 │   ├── rotations.py          # pitch-roll poses on a Fibonacci sphere
 │   ├── preprocessing.py      # subtract_offsets(), interpolate_saturated()
 │   ├── blocks.py             # find_blocks() (contiguous-block detection)
 │   ├── ahrs.py               # madgwick(), mahony(), ekf() attitude filters (Numba)
-│   └── plotting.py           # plot_imu_ahrs(): IMU signals and AHRS outputs
+│   └── plotting.py           # plot_imu(): IMU signals and AHRS outputs
 ├── notebooks/                # workshop notebooks (use `import imu_analysis`)
 ├── scripts/check_setup.py    # environment check (section 5)
 └── tests/                    # run with `uv run pytest`

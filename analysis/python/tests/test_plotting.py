@@ -135,3 +135,19 @@ def test_load_imu_output():
     assert len(axes) == 2
     assert axes[-1].get_xlabel() == "Time (s)"
     plt.close(fig)
+
+
+def test_gravity_columns_take_precedence_over_quaternions(imu):
+    """With both (as load_imu(apply_filter=True) returns), the columns are plotted."""
+    df, q, g = imu
+    other_g = 0.5 * g  # differs from the gravity given by the quaternions
+    d = df.join(pd.DataFrame(q, columns=["qw", "qx", "qy", "qz"]))
+    d[["ax_G", "ay_G", "az_G"]] = other_g
+    d[["ax_R", "ay_R", "az_R"]] = df[["ax", "ay", "az"]].to_numpy() - other_g
+    cols = find_imu_columns(d.columns)
+    assert cols["quat"] == ["qw", "qx", "qy", "qz"] and cols["acc_g"] == ["ax_G", "ay_G", "az_G"]
+    fig, axes = plot_imu(d, show=False)
+    assert len(axes) == 3
+    np.testing.assert_array_equal(axes[0].get_lines()[3].get_ydata(), other_g[:, 0])
+    np.testing.assert_array_equal(axes[1].get_lines()[0].get_ydata(), d["ax_R"])
+    plt.close(fig)

@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 
 from ._utils import _format_natural_list
-from .ahrs import ekf, madgwick, mahony
+from .ahrs import ekf, gravity_in_sensor_frame, madgwick, mahony
 from .preprocessing import subtract_offsets
 
 # IMU header ----
@@ -330,13 +330,19 @@ def load_imu(
     apply_filter : bool, default=False
         If ``True``, estimates the attitude of the IMU after the offset
         correction and the reference frame alignment, with the filter chosen by
-        `filter_type`, and adds the quaternions as columns ``qw, qx, qy, qz``
-        (rotation from the IMU to the Earth frame; gravity reference
-        ``(0, 0, 1)``). `plot_imu()` then shows the gravitational and
-        non-gravitational acceleration, and `gravity_in_sensor_frame()` gives
-        the gravitational acceleration. Subtract the gyroscope offsets first
-        (`offsets`): otherwise the attitude drifts, except with the Mahony
-        filter, which estimates them.
+        `filter_type`, and adds:
+
+        - the quaternions, ``qw, qx, qy, qz`` (rotation from the IMU to the
+          Earth frame; gravity reference ``(0, 0, 1)``);
+        - the gravitational acceleration, ``ax_G, ay_G, az_G`` (g): gravity in
+          the axes of the IMU, from `gravity_in_sensor_frame()`, which gives
+          the tilt of the head;
+        - the non-gravitational (residual) acceleration, ``ax_R, ay_R, az_R``
+          (g): the measured acceleration minus the gravitational acceleration.
+
+        `plot_imu()` then shows them in three panels. Subtract the gyroscope
+        offsets first (`offsets`): otherwise the attitude drifts, except with
+        the Mahony filter, which estimates them.
     filter_type : {"ekf", "madgwick", "mahony"}, default="ekf"
         Attitude filter used when `apply_filter` is ``True``: `ekf()`,
         `madgwick()` or `mahony()`, with the settings of the walkthroughs
@@ -348,7 +354,8 @@ def load_imu(
     pd.DataFrame
         Time-indexed DataFrame starting at ``time = 0.0`` with step ``1.0 / sf``
         and columns ``["time", "ax", "ay", "az", "gx", "gy", "gz", "temp"]``,
-        followed by ``["qw", "qx", "qy", "qz"]`` if `apply_filter` is ``True``.
+        followed, if `apply_filter` is ``True``, by ``["qw", "qx", "qy", "qz",
+        "ax_G", "ay_G", "az_G", "ax_R", "ay_R", "az_R"]``.
 
     Examples
     --------
@@ -614,6 +621,9 @@ def load_imu(
         acc = data[acc_cols].to_numpy(dtype=float)
         q = _FILTERS[filter_type](gyr, acc, frequency=sf_val, **FILTER_SETTINGS[filter_type])
         data[["qw", "qx", "qy", "qz"]] = q
+        acc_g = gravity_in_sensor_frame(q)  # gravitational acceleration, in g
+        data[["ax_G", "ay_G", "az_G"]] = acc_g
+        data[["ax_R", "ay_R", "az_R"]] = acc - acc_g  # non-gravitational (residual) acceleration, in g
 
     # ---------------------------------------------------------------------- #
     # 10. Final Formatting & Time Series Output

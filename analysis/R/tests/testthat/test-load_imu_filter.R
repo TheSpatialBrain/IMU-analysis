@@ -2,6 +2,7 @@
 #
 # Same cases as the Python tests (analysis/python/tests/test_load_imu_filter.py).
 
+added_cols <- c("qw", "qx", "qy", "qz", "ax_G", "ay_G", "az_G", "ax_R", "ay_R", "az_R")
 fname_filter <- test_path("..", "..", "..", "..", "data", "calibration_data.txt")
 
 load_quiet <- function(...) {
@@ -16,7 +17,7 @@ load_quiet <- function(...) {
 test_that("load_imu adds no quaternions by default", {
   skip_if_not(file.exists(fname_filter), "calibration_data.txt not found")
   raw <- load_quiet()
-  expect_false(any(c("qw", "qx", "qy", "qz") %in% colnames(raw)))
+  expect_false(any(added_cols %in% colnames(raw)))
 })
 
 test_that("load_imu's filters give the same quaternions as running them", {
@@ -32,9 +33,17 @@ test_that("load_imu's filters give the same quaternions as running them", {
   for (ft in names(expected)) {
     d <- suppressWarnings(load_quiet(apply_filter = TRUE, filter_type = ft))
     expect_s3_class(d, "ts")
-    expect_identical(colnames(d), c(colnames(raw), "qw", "qx", "qy", "qz"))
+    expect_identical(colnames(d), c(colnames(raw), added_cols))
     expect_equal(d[, c("qw", "qx", "qy", "qz")], expected[[ft]], tolerance = 0, ignore_attr = TRUE)
-    expect_length(plot_imu_dg(d, tlim = c(0, 10)), 3)  # directly usable by plot_imu_dg()
+    acc_g <- gravity_in_sensor_frame(expected[[ft]])
+    expect_equal(d[, c("ax_G", "ay_G", "az_G")], acc_g, tolerance = 0, ignore_attr = TRUE)
+    expect_equal(d[, c("ax_R", "ay_R", "az_R")], raw[, c("ax", "ay", "az")] - acc_g, ignore_attr = TRUE)
+    # directly usable by plot_imu_dg(): 3 panels, with the gravity columns
+    w <- plot_imu_dg(d, tlim = c(0, 10))
+    expect_length(w, 3)
+    n <- length(w[[1]]$x$data[[5]])
+    expect_equal(unlist(w[[1]]$x$data[[5]]), as.numeric(d[seq_len(n), "ax_G"]))
+    expect_equal(unlist(w[[2]]$x$data[[2]]), as.numeric(d[seq_len(n), "ax_R"]))
   }
 })
 

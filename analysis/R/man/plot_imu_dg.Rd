@@ -60,6 +60,12 @@ acceleration, with the raw acceleration in lighter colors; the
 non-gravitational acceleration (its columns, or raw minus
 gravitational acceleration); the angular velocity.
 }
+When the data has both gravitational acceleration columns and quaternions
+(as \code{load_imu(apply_filter = TRUE)} returns), the gravitational and
+non-gravitational acceleration columns are plotted and the quaternions are
+not used.
+}
+\details{
 Quaternions are assumed to follow the conventions of this package (order
 given by their names, rotation from the sensor to the Earth frame, gravity
 reference \code{(0, 0, 1)} as with \code{frame = "NED"}). Same behavior as

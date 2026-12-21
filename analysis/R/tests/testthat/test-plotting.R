@@ -87,3 +87,19 @@ test_that("plot_imu_dg uses the time of a ts and tlim", {
 test_that("plot_imu_dg rejects data without angular velocity", {
   expect_error(plot_imu_dg(imu_sim[, names(imu_sim) != "gz"]), "angular velocity")
 })
+
+test_that("plot_imu_dg uses the gravity columns when quaternions are also present", {
+  other_g <- 0.5 * unname(g_sim)  # differs from the gravity given by the quaternions
+  q <- q_sim
+  colnames(q) <- c("qw", "qx", "qy", "qz")
+  d <- cbind(imu_sim, q,
+             ax_G = other_g[, 1], ay_G = other_g[, 2], az_G = other_g[, 3],
+             ax_R = imu_sim$ax - other_g[, 1], ay_R = imu_sim$ay - other_g[, 2], az_R = imu_sim$az - other_g[, 3])
+  cols <- find_imu_columns(colnames(d))
+  expect_identical(cols$quat, c("qw", "qx", "qy", "qz"))
+  expect_identical(cols$acc_g, c("ax_G", "ay_G", "az_G"))
+  w <- plot_imu_dg(d)
+  expect_length(w, 3)
+  expect_equal(panel_data(w[[1]], 4), other_g[, 1])
+  expect_equal(panel_data(w[[2]], 1), d$ax_R)
+})

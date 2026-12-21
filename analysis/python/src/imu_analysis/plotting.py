@@ -110,9 +110,14 @@ def plot_imu(
       raw minus gravitational acceleration); the angular velocity.
 
     The columns of `load_imu()` (``time``, ``ax`` ... ``gz``) give the two
-    panels; add the output of an AHRS filter, e.g.
-    ``df.join(pd.DataFrame(q, columns=["qw", "qx", "qy", "qz"]))``, to get the
-    three.
+    panels; with ``load_imu(..., apply_filter=True)``, or after adding the
+    output of an AHRS filter, e.g.
+    ``df.join(pd.DataFrame(q, columns=["qw", "qx", "qy", "qz"]))``, the three.
+
+    When the data has both gravitational acceleration columns and quaternions
+    (as `load_imu(apply_filter=True)` returns), the gravitational and
+    non-gravitational acceleration columns are plotted and the quaternions are
+    not used.
 
     Quaternions are assumed to follow the conventions of this package (order
     given by their names, rotation from the sensor to the Earth frame, gravity

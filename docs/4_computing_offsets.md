@@ -55,3 +55,16 @@ After subtracting these offsets, the Euclidean norm of the acceleration vector s
 
 > [!NOTE]
 > Residual norm fluctuations during static holds can reflect unmodeled **scale-factor (stretch)** errors or **axis non-orthogonality**. Normalizing calibrated IMU data by a running average of the acceleration norm is sometimes considered as a post-hoc fix, but it is somewhat artificial: the window must be long enough to avoid absorbing non-gravitational acceleration, and this heuristic can fail during slow or low-frequency passive motion.
+
+---
+
+## 6. Applying the offsets
+
+`subtract_offsets()` (in both R and Python) corrects a recording with the table returned by `compute_offsets()`: it subtracts the gyroscope offsets, and applies $`s_x(a_x - \alpha)`$, $`s_y(a_y - \beta)`$, $`s_z(a_z - \gamma)`$ to the accelerometer (with $`s = 1`$ when no stretch factors were fitted).
+
+The offsets are computed in the sensor's own axes (`compute_offsets()` loads the calibration recording with `remap = FALSE`), so they must be subtracted **before** the axes are rotated to the head reference frame. `load_imu()` does both in this order when given the offsets:
+
+- R: `load_imu(fname, offsets = offsets)`
+- Python: `load_imu(fname, offsets=offsets)`
+
+The offsets must come from a calibration recording of the same IMU, ideally made close in time to the recording, since gyroscope offsets in particular change with temperature and over time. Walkthrough 4 (`4_running_ahrs_filters`) shows how to apply them and then run the AHRS filters.

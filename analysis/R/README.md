@@ -10,13 +10,16 @@ Install **R** (4.6 or later recommended; the project was set up with R 4.6.2), a
 
 * **Windows**
   * Install **R** from [CRAN for Windows](https://cran.r-project.org/bin/windows/base/).
-  * Install **Rtools** matching your R version (e.g. Rtools 4.6 for R 4.6) from [CRAN Rtools](https://cran.r-project.org/bin/windows/Rtools/). It provides the C++ compiler needed to install `imuAnalysis` (and any package that `renv::restore()` builds from source). Check it with `pkgbuild::has_build_tools(debug = TRUE)` once `renv::restore()` has run.
+  * Install **Rtools**, which provides the C++ compiler needed to install `imuAnalysis` (and any package that `renv::restore()` has to build from source). The Rtools version must match your R version: **R 4.5 and R 4.6 both use Rtools45** (there is no "Rtools46"). Download the installer from [CRAN Rtools](https://cran.r-project.org/bin/windows/Rtools/) and keep the default options (installation folder `C:\rtools45`): R finds it automatically, without changing `PATH`.
+  * After installing Rtools, **restart RStudio or Positron** so that R sees it.
 * **macOS**
   * Install **R** from [CRAN for macOS](https://cran.r-project.org/bin/macosx/) (choose the build matching your Mac: Apple Silicon `arm64` or Intel `x86_64`).
-  * Install the Xcode Command Line Tools (C++ compiler, needed to install `imuAnalysis`) in Terminal:
+  * Install the Xcode Command Line Tools (C++ compiler, needed to install `imuAnalysis`) in Terminal, and click **Install** in the window that opens:
     ```bash
     xcode-select --install
     ```
+    `xcode-select -p` then prints the tools' folder (e.g. `/Library/Developer/CommandLineTools`). Re-run `xcode-select --install` after a major macOS update if compiling stops working (see Troubleshooting).
+  * A Fortran compiler is **not** needed for `imuAnalysis` (its compiled code is C++ only). It is only needed if `renv::restore()` has to build a package with Fortran code from source; see [R for macOS tools](https://mac.r-project.org/tools/) in that case.
 * **Linux (Ubuntu / Debian)**
   * Install **R** via `apt` (or follow the [CRAN Ubuntu instructions](https://cran.r-project.org/bin/linux/ubuntu/) for the latest R release):
     ```bash
@@ -53,7 +56,15 @@ This installs the exact package versions recorded in `renv.lock` into a library 
 
 ## 4. Install the `imuAnalysis` package
 
-Still in the R console, in `analysis/R`, run:
+First check that R can find the C++ compiler installed in step 1 (any system):
+
+```r
+pkgbuild::has_build_tools(debug = TRUE)
+```
+
+It should print `TRUE`. If it prints `FALSE` (or, on Windows, a message that Rtools is required), the compiler is missing or R does not see it yet: install it as in step 1 and restart RStudio or Positron.
+
+Then, still in the R console, in `analysis/R`, run:
 
 ```r
 install.packages(".", repos = NULL, type = "source")
@@ -123,5 +134,7 @@ It needs the packages `attachment`, `desc`, `devtools` and `renv`. `attachment` 
 * **`there is no package called 'imuAnalysis'`:** The package is not installed in this project's library yet. Run step 4 from the `analysis/R` folder, then restart R.
 * **Changes to `R/*.R` have no effect:** Reinstall the package (step 4) and restart R.
 * **3D plots (`plot_fibonacci_sphere()`, `plot_pitch_roll_sequence()`) fail with "Package 'rgl' is required":** `rgl` is optional; install it with `renv::install("rgl")` (it is listed in `renv.lock`, so `renv::restore()` normally installs it).
-* **Installing `imuAnalysis` fails with a compiler error (e.g. `make: not found`, `g++: command not found`, or a message about Rtools):** The C++ compiler is missing; install it as described in step 1 for your system, restart R, and run step 4 again.
+* **Installing `imuAnalysis` fails with a compiler error (e.g. `make: not found`, `g++: command not found`, or a message about Rtools):** The C++ compiler is missing or not found; install it as described in step 1 for your system, restart RStudio or Positron, check it with `pkgbuild::has_build_tools(debug = TRUE)`, and run step 4 again.
+* **Windows: "Rtools is required to build R packages, but is not currently installed" although Rtools is installed:** The Rtools version does not match your R version (R 4.5 and 4.6 need Rtools45), or R was not restarted after installing it. In R, `Sys.which("make")` should show a path in the Rtools folder (e.g. `C:\rtools45\usr\bin\make.exe`).
+* **macOS: `xcrun: error: invalid active developer path`, or `'cmath' file not found` / missing C++ headers, typically after a macOS or Xcode update:** The Command Line Tools need reinstalling. Run `xcode-select --install` in Terminal; if the error persists, follow the reinstallation steps in [this guide](https://blog.thecoatlessprofessor.com/programming/cpp/r-compiler-tools-for-rcpp-on-macos/), then restart RStudio or Positron.
 * **`renv::restore()` fails to compile a package:** Install the compiler tools listed in step 1 for your system (Rtools on Windows, Xcode Command Line Tools on macOS, `-dev` system libraries on Linux), then run `renv::restore()` again.

@@ -171,7 +171,7 @@ imu <- load_imu("path/to/recording.txt", offsets = offsets, apply_filter = TRUE)
 plot_imu_dg(imu, tlim = c(0, 60))  # first minute
 ```
 
-`load_imu()` subtracts the offsets, expresses the signals in the head reference frame and, with `apply_filter = TRUE`, estimates the attitude with the EKF (`filter_type = "madgwick"` or `"mahony"` for the other filters): `imu` is a time series (`ts`) with the columns `ax, ay, az` (g), `gx, gy, gz` (deg/s), `temp` and the quaternions `qw, qx, qy, qz`. `plot_imu_dg()` then shows the gravitational acceleration (over the raw acceleration), the non-gravitational acceleration and the angular velocity. The walkthroughs (`markdowns/`) show each step in detail, including how to run the filters with other settings. Help pages: `help(package = "imuAnalysis")`.
+`load_imu()` subtracts the offsets, expresses the signals in the head reference frame and, with `apply_filter = TRUE`, estimates the attitude with the EKF (`filter_type = "madgwick"` or `"mahony"` for the other filters): `imu` is a time series (`ts`) with the columns `ax, ay, az` (g), `gx, gy, gz` (deg/s), `temp`, the quaternions `qw, qx, qy, qz`, the gravitational acceleration `ax_G, ay_G, az_G` (g; it gives the tilt of the head) and the non-gravitational (residual) acceleration `ax_R, ay_R, az_R` (g; measured minus gravitational). `plot_imu_dg()` then shows the gravitational acceleration (over the raw acceleration), the non-gravitational acceleration and the angular velocity. The walkthroughs (`markdowns/`) show each step in detail, including how to run the filters with other settings. Help pages: `help(package = "imuAnalysis")`.
 
 ### 7.2 Updating, or choosing a version
 

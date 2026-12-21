@@ -67,6 +67,6 @@ The offsets are computed in the sensor's own axes (`compute_offsets()` loads the
 - R: `load_imu(fname, offsets = offsets)`
 - Python: `load_imu(fname, offsets=offsets)`
 
-With `apply_filter = TRUE` (R) or `apply_filter=True` (Python), `load_imu()` then also estimates the attitude with an AHRS filter (`filter_type`: `"ekf"`, the default, `"madgwick"` or `"mahony"`) and adds the quaternions as columns `qw, qx, qy, qz`, ready for `plot_imu_dg()` / `plot_imu()` (see [the tilt estimation guide](5_tilt_estimation.md)).
+With `apply_filter = TRUE` (R) or `apply_filter=True` (Python), `load_imu()` then also estimates the attitude with an AHRS filter (`filter_type`: `"ekf"`, the default, `"madgwick"` or `"mahony"`) and adds the quaternions (`qw, qx, qy, qz`), the gravitational acceleration (`ax_G, ay_G, az_G`) and the non-gravitational acceleration (`ax_R, ay_R, az_R`) as columns, ready for `plot_imu_dg()` / `plot_imu()` (see [the tilt estimation guide](5_tilt_estimation.md)).
 
 The offsets must come from a calibration recording of the same IMU, ideally made close in time to the recording, since gyroscope offsets in particular change with temperature and over time. Walkthrough 4 (`4_running_ahrs_filters`) shows how to apply them and then run the AHRS filters.

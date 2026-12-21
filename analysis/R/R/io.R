@@ -255,14 +255,14 @@ apply_invmatrix <- function(M,invmat) {
 #'   computes them. Default \code{NULL}: no correction.
 #' @param apply_filter Logical. If \code{TRUE}, estimates the attitude of the
 #'   IMU after the offset correction and the reference frame alignment, with
-#'   the filter chosen by \code{filter_type}, and adds the quaternions as
-#'   columns \code{qw, qx, qy, qz} (rotation from the IMU to the Earth frame;
-#'   gravity reference \eqn{(0, 0, 1)}). \code{plot_imu_dg()} then shows the
-#'   gravitational and non-gravitational acceleration, and
-#'   \code{gravity_in_sensor_frame()} gives the gravitational acceleration.
-#'   Subtract the gyroscope offsets first (\code{offsets}): otherwise the
-#'   attitude drifts, except with the Mahony filter, which estimates them.
-#'   Default \code{FALSE}.
+#'   the filter chosen by \code{filter_type}, and adds the quaternions
+#'   (\code{qw, qx, qy, qz}), the gravitational acceleration
+#'   (\code{ax_G, ay_G, az_G}) and the non-gravitational (residual)
+#'   acceleration (\code{ax_R, ay_R, az_R}): see Value.
+#'   \code{plot_imu_dg()} then shows them in three panels. Subtract the
+#'   gyroscope offsets first (\code{offsets}): otherwise the attitude drifts,
+#'   except with the Mahony filter, which estimates them. Default
+#'   \code{FALSE}.
 #' @param filter_type Attitude filter used when \code{apply_filter = TRUE}:
 #'   \code{"ekf"} (default), \code{"madgwick"} or \code{"mahony"}, with the
 #'   settings of the walkthroughs: \code{ekf(frame = "NED", var_acc = 2e-3,
@@ -308,8 +308,9 @@ apply_invmatrix <- function(M,invmat) {
 #'   \item \bold{Attitude Estimation (\code{apply_filter}):} When
 #'         \code{apply_filter = TRUE}, runs \code{ekf()}, \code{madgwick()} or
 #'         \code{mahony()} (\code{filter_type}) on the angular velocity in
-#'         rad/s and the acceleration, and adds the quaternions
-#'         \code{qw, qx, qy, qz}.
+#'         rad/s and the acceleration, and adds the quaternions, the
+#'         gravitational acceleration (\code{gravity_in_sensor_frame()}) and
+#'         the non-gravitational acceleration (measured minus gravitational).
 #'   \item \bold{Final Formatting & Time Series Output:} Returns a
 #'         \code{\link[stats]{ts}} object starting at \eqn{t = 0} with
 #'         \code{frequency = sf}.
@@ -326,7 +327,14 @@ apply_invmatrix <- function(M,invmat) {
 #'     reference frame if \code{remap = TRUE}.}
 #'   \item{\code{temp}}{Internal sensor temperature (\eqn{^\circ\text{C}}).}
 #'   \item{\code{qw, qx, qy, qz}}{Only with \code{apply_filter = TRUE}:
-#'     the quaternions estimated by the attitude filter.}
+#'     the quaternions estimated by the attitude filter (rotation from the IMU
+#'     to the Earth frame; gravity reference \eqn{(0, 0, 1)}).}
+#'   \item{\code{ax_G, ay_G, az_G}}{Only with \code{apply_filter = TRUE}:
+#'     gravitational acceleration (\eqn{g}), i.e. gravity in the axes of the
+#'     IMU, which gives the tilt of the head.}
+#'   \item{\code{ax_R, ay_R, az_R}}{Only with \code{apply_filter = TRUE}:
+#'     non-gravitational (residual) acceleration (\eqn{g}), the measured
+#'     acceleration minus the gravitational acceleration.}
 #'   \item{\code{sync}}{Integer synchronization channel.}
 #' }
 #'
@@ -592,7 +600,11 @@ load_imu <- function(fname,
                 madgwick = madgwick(gyr, acc, frequency = sf, gain = 0.033),
                 mahony = mahony(gyr, acc, frequency = sf, k_P = 1, k_I = 0.3))
     colnames(q) <- c("qw", "qx", "qy", "qz")
-    data <- cbind.data.frame(data, q)
+    acc_g <- gravity_in_sensor_frame(q)  # gravitational acceleration, in g
+    colnames(acc_g) <- c("ax_G", "ay_G", "az_G")
+    acc_r <- acc - acc_g                 # non-gravitational (residual) acceleration, in g
+    colnames(acc_r) <- c("ax_R", "ay_R", "az_R")
+    data <- cbind.data.frame(data, q, acc_g, acc_r)
   }
   
   # -------------------------------------------------------------------------- #

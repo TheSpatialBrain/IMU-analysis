@@ -187,7 +187,7 @@ imu = ia.load_imu("path/to/recording.txt", offsets=offsets, apply_filter=True)
 ia.plot_imu(imu, tlim=(0, 60))  # first minute
 ```
 
-`load_imu()` subtracts the offsets, expresses the signals in the head reference frame and, with `apply_filter=True`, estimates the attitude with the EKF (`filter_type="madgwick"` or `"mahony"` for the other filters): `imu` has the columns `time`, `ax, ay, az` (g), `gx, gy, gz` (deg/s), `temp` and the quaternions `qw, qx, qy, qz`. `plot_imu()` then shows the gravitational acceleration (over the raw acceleration), the non-gravitational acceleration and the angular velocity. The notebooks (`notebooks/`) show each step in detail, including how to run the filters with other settings.
+`load_imu()` subtracts the offsets, expresses the signals in the head reference frame and, with `apply_filter=True`, estimates the attitude with the EKF (`filter_type="madgwick"` or `"mahony"` for the other filters): `imu` has the columns `time`, `ax, ay, az` (g), `gx, gy, gz` (deg/s), `temp`, the quaternions `qw, qx, qy, qz`, the gravitational acceleration `ax_G, ay_G, az_G` (g; it gives the tilt of the head) and the non-gravitational (residual) acceleration `ax_R, ay_R, az_R` (g; measured minus gravitational). `plot_imu()` then shows the gravitational acceleration (over the raw acceleration), the non-gravitational acceleration and the angular velocity. The notebooks (`notebooks/`) show each step in detail, including how to run the filters with other settings.
 
 **Updating** to the latest version of `imu_analysis` on GitHub:
 

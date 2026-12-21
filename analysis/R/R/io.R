@@ -248,6 +248,11 @@ apply_invmatrix <- function(M,invmat) {
 #'   lateral/left ear, \eqn{+z}: dorsal/upward).
 #' @param verbose Logical. If \code{TRUE} (default), prints execution milestones,
 #'   data integrity alerts, and diagnostic baseline statistics to the console.
+#' @param offsets Optional output of \code{compute_offsets()} for this IMU. If
+#'   given, the offsets (and stretch factors) are subtracted with
+#'   \code{subtract_offsets()} after scaling and before the reference frame
+#'   alignment, i.e. in the sensor's own axes, in which \code{compute_offsets()}
+#'   computes them. Default \code{NULL}: no correction.
 #'
 #' @details
 #' \subsection{Sequential Execution Pipeline}{
@@ -277,6 +282,9 @@ apply_invmatrix <- function(M,invmat) {
 #'         acceleration norm and gyroscope baseline standard deviations, converts
 #'         \code{temp} to degrees Celsius (\eqn{T = \text{ADC} / 333.87 + 21}),
 #'         and coerces \code{sync} to integer.
+#'   \item \bold{Offset Correction (\code{offsets}):} When \code{offsets} is
+#'         given, subtracts them with \code{subtract_offsets()}, in the
+#'         sensor's own axes.
 #'   \item \bold{Reference Frame Alignment (\code{remap}):} When
 #'         \code{remap = TRUE}, rotates accelerometer and gyroscope vectors
 #'         \eqn{+\pi/4} rad CCW around Z via \code{rotate_V_CCW_about_z()} and
@@ -326,7 +334,8 @@ apply_invmatrix <- function(M,invmat) {
 load_imu <- function(fname,
                      ra=2,rg=1000,sf=300,
                      remap=TRUE,
-                     verbose=TRUE) {
+                     verbose=TRUE,
+                     offsets=NULL) {
   
   # -------------------------------------------------------------------------- #
   # 1. Parameter Initialization ----
@@ -502,9 +511,15 @@ load_imu <- function(fname,
   data$temp <- data$temp / 333.87 + 21
   
   # -------------------------------------------------------------------------- #
-  # 8. Reference Frame Alignment (Optional) ----
+  # 8. Offset Correction & Reference Frame Alignment (Optional) ----
   # -------------------------------------------------------------------------- #
   
+  # Offsets are computed in the sensor's own axes: subtract them before remapping
+  if(!is.null(offsets)) {
+    if(verbose) cat("\n=== Offset Correction ===\n")
+    data <- subtract_offsets(data, offsets, col_acc = a, col_gyr = g)
+  }
+
   if(remap) {
     if(verbose) cat("\n=== Reference Frame Alignment ===\n")
     

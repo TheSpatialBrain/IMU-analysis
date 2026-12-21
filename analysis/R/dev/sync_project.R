@@ -13,7 +13,8 @@
 #'
 #' Updates `DESCRIPTION` dependencies from source usage while keeping
 #' maintainer/workflow packages out of `Imports`, preserving optional packages
-#' such as `rgl` in `Suggests`, regenerating `roxygen2` documentation, unloading any active `imuAnalysis` namespace before
+#' such as `rgl` in `Suggests`, registering `Rcpp` under `LinkingTo` and `Imports`,
+#' regenerating the `Rcpp` exports and `roxygen2` documentation, unloading any active `imuAnalysis` namespace before
 #' reinstalling from the local source tree without `pak` dependency checks,
 #' and optionally snapshotting an explicit `renv` lockfile when `DESCRIPTION`
 #' changes.
@@ -34,7 +35,7 @@
 #' `Suggests`. `devtools::install()` is called with `dependencies = FALSE` to
 #' avoid `pak` system-package prompts during local rebuilds.
 #'
-#' @seealso [attachment::att_amend_desc()],
+#' @seealso [attachment::att_amend_desc()], [Rcpp::compileAttributes()],
 #'   [devtools::document()], [devtools::install()], [renv::snapshot()]
 #'
 #' @examples
@@ -63,12 +64,16 @@ sync_project <- function(snapshot = FALSE) {
   for (pkg in optional_pkgs) {
     d$set_dep(pkg, type = "Suggests")
   }
+  # Compiled code (src/ahrs.cpp): Rcpp must be under LinkingTo and Imports
+  d$set_dep("Rcpp", type = "LinkingTo")
+  d$set_dep("Rcpp", type = "Imports")
   d$write("DESCRIPTION")
   
   after_desc <- paste(readLines("DESCRIPTION", warn = FALSE), collapse = "\n")
   
-  # If C++ code is added to src/ (e.g. Madgwick or EKF filters), also run
-  # Rcpp::compileAttributes() here and register Rcpp under LinkingTo/Imports.
+  # Regenerate R/RcppExports.R and src/RcppExports.cpp from the
+  # [[Rcpp::export]] tags in src/*.cpp, then the documentation
+  Rcpp::compileAttributes()
   devtools::document()
   
   if ("package:imuAnalysis" %in% search()) {

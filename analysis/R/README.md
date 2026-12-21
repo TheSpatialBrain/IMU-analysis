@@ -1,19 +1,19 @@
 # imuAnalysis (R): installation instructions
 
-`analysis/R` is an R package, **imuAnalysis**, with functions to load IMU recordings (`load_imu()`), compute calibration offsets (`compute_offsets()`) and generate calibration poses (`generate_pitch_roll_poses()`). The walkthroughs in `markdowns/` use it.
+`analysis/R` is an R package, **imuAnalysis**, with functions to load IMU recordings (`load_imu()`), compute calibration offsets (`compute_offsets()`), generate calibration poses (`generate_pitch_roll_poses()`) and estimate orientation (tilt) with the Madgwick, Mahony and EKF filters (`madgwick()`, `mahony()`, `ekf()`, written in C++). The walkthroughs in `markdowns/` use it.
 
 Installing takes four steps: install R, get the repository, restore the packages it depends on with `renv`, then install `imuAnalysis` itself.
 
 ## 1. Prerequisites
 
-Install **R** (4.6 or later recommended; the project was set up with R 4.6.2) and an editor: **RStudio** or **Positron**.
+Install **R** (4.6 or later recommended; the project was set up with R 4.6.2), an editor (**RStudio** or **Positron**), and a **C++ compiler**: `imuAnalysis` contains C++ code (the attitude filters) that is compiled when the package is installed.
 
 * **Windows**
   * Install **R** from [CRAN for Windows](https://cran.r-project.org/bin/windows/base/).
-  * If `renv::restore()` needs to compile a package from source, install **Rtools** matching your R version from [CRAN Rtools](https://cran.r-project.org/bin/windows/Rtools/). `imuAnalysis` itself is pure R and needs no compiler.
+  * Install **Rtools** matching your R version (e.g. Rtools 4.6 for R 4.6) from [CRAN Rtools](https://cran.r-project.org/bin/windows/Rtools/). It provides the C++ compiler needed to install `imuAnalysis` (and any package that `renv::restore()` builds from source). Check it with `pkgbuild::has_build_tools(debug = TRUE)` once `renv::restore()` has run.
 * **macOS**
   * Install **R** from [CRAN for macOS](https://cran.r-project.org/bin/macosx/) (choose the build matching your Mac: Apple Silicon `arm64` or Intel `x86_64`).
-  * If a package requires building from source, install Xcode Command Line Tools in Terminal:
+  * Install the Xcode Command Line Tools (C++ compiler, needed to install `imuAnalysis`) in Terminal:
     ```bash
     xcode-select --install
     ```
@@ -21,8 +21,9 @@ Install **R** (4.6 or later recommended; the project was set up with R 4.6.2) an
   * Install **R** via `apt` (or follow the [CRAN Ubuntu instructions](https://cran.r-project.org/bin/linux/ubuntu/) for the latest R release):
     ```bash
     sudo apt-get update
-    sudo apt-get install -y r-base
+    sudo apt-get install -y r-base r-base-dev
     ```
+    (`r-base-dev` provides the C++ compiler needed to install `imuAnalysis`.)
   * Some R packages wrap C/C++ system libraries (such as `libcurl`, `libxml2`, or `libssl`). If `renv::restore()` reports a missing system header/library, install the corresponding `-dev` package via your distribution's package manager.
 
 ---
@@ -58,7 +59,7 @@ Still in the R console, in `analysis/R`, run:
 install.packages(".", repos = NULL, type = "source")
 ```
 
-This installs `imuAnalysis` from the local source folder (`"."`) into the project library. In RStudio you can instead use **Build > Install** (or **Install** in the **Build** pane).
+This compiles the package's C++ code and installs `imuAnalysis` from the local source folder (`"."`) into the project library. In RStudio you can instead use **Build > Install** (or **Install** in the **Build** pane).
 
 Then **restart R** (RStudio: **Session > Restart R**; Positron: **Restart R** in the console toolbar). On startup, `.Rprofile` loads `imuAnalysis` and prints a welcome banner. In any other session, load it with:
 
@@ -98,15 +99,15 @@ To run the package's tests (`tests/testthat/`):
 testthat::test_local()
 ```
 
-All tests should pass (`[ FAIL 0 | WARN 0 | SKIP 0 | PASS 24 ]`).
+All tests should pass (`[ FAIL 0 | WARN 0 | SKIP 0 | PASS 100 ]`).
 
 ---
 
 ## 6. After changing the package code
 
-`library(imuAnalysis)` uses the **installed** copy of the package, so after editing files in `R/`, reinstall it (step 4) and restart R.
+`library(imuAnalysis)` uses the **installed** copy of the package, so after editing files in `R/` or `src/`, reinstall it (step 4) and restart R.
 
-**Maintainers:** `dev/sync_project.R` updates `DESCRIPTION`, regenerates the documentation (`man/`, `NAMESPACE`) from the roxygen comments, and reinstalls the package. It is not part of the package, so it also works before `imuAnalysis` is installed:
+**Maintainers:** `dev/sync_project.R` updates `DESCRIPTION`, regenerates the C++ interface (`Rcpp::compileAttributes()`) and the documentation (`man/`, `NAMESPACE`) from the roxygen comments, and reinstalls the package. It is not part of the package, so it also works before `imuAnalysis` is installed:
 
 ```r
 source("dev/sync_project.R")
@@ -122,4 +123,5 @@ It needs the packages `attachment`, `desc`, `devtools` and `renv`. `attachment` 
 * **`there is no package called 'imuAnalysis'`:** The package is not installed in this project's library yet. Run step 4 from the `analysis/R` folder, then restart R.
 * **Changes to `R/*.R` have no effect:** Reinstall the package (step 4) and restart R.
 * **3D plots (`plot_fibonacci_sphere()`, `plot_pitch_roll_sequence()`) fail with "Package 'rgl' is required":** `rgl` is optional; install it with `renv::install("rgl")` (it is listed in `renv.lock`, so `renv::restore()` normally installs it).
+* **Installing `imuAnalysis` fails with a compiler error (e.g. `make: not found`, `g++: command not found`, or a message about Rtools):** The C++ compiler is missing; install it as described in step 1 for your system, restart R, and run step 4 again.
 * **`renv::restore()` fails to compile a package:** Install the compiler tools listed in step 1 for your system (Rtools on Windows, Xcode Command Line Tools on macOS, `-dev` system libraries on Linux), then run `renv::restore()` again.

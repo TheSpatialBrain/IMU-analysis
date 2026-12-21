@@ -145,7 +145,7 @@ uv run python script_name.py
 
 ## 7. Fallback Option (Without `uv`)
 
-If `uv` cannot be installed on a restricted workstation and Python 3.14 or later is already installed, use standard `venv` and `pip`. From inside the Python project folder, `pip install -e .` installs the dependencies listed in `pyproject.toml` (without the exact versions pinned in `uv.lock`):
+If `uv` cannot be installed on a restricted workstation and Python 3.11 or later is already installed, use standard `venv` and `pip`. From inside the Python project folder, `pip install -e .` installs the dependencies listed in `pyproject.toml` (without the exact versions pinned in `uv.lock`):
 
 ### macOS / Linux
 

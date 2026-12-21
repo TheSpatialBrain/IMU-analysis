@@ -87,6 +87,19 @@ for (nm in c("madgwick", "mahony", "ekf")) {
   })
 }
 
+test_that("ekf stays stable with a small accelerometer noise", {
+  # Regression test: computing the Kalman gain as (H P_t)^T instead of
+  # P_t H^T made the filter diverge to NaN after about 8000 samples here.
+  # Noise variances as used in DISSeCT (Fayat et al., 2021).
+  set.seed(7)
+  n <- 12000
+  gyr <- matrix(stats::rnorm(3 * n, 0, 0.5), n, 3)
+  acc <- sweep(matrix(stats::rnorm(3 * n, 0, 0.1), n, 3), 2, c(0, 0, 1), "+")
+  q <- ekf(gyr, acc, FREQ, var_gyr = 0.75, var_acc = 2e-3)
+  expect_true(all(is.finite(q)))
+  expect_equal(unname(sqrt(rowSums(q^2))), rep(1, n), tolerance = 1e-12)
+})
+
 test_that("mahony(return_bias = TRUE) returns quaternions and bias history", {
   d <- make_motion(100, 5)
   b0 <- c(0.1, 0.2, 0.3)

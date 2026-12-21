@@ -147,7 +147,7 @@ NumericMatrix ekf_imu_cpp(const NumericMatrix& gyr, const NumericMatrix& acc, co
   const int n = gyr.nrow();
   NumericMatrix Q(n, 4);
   for (int i = 0; i < 4; ++i) Q(0, i) = q0[i];
-  double P[4][4], F[4][4], FP[4][4], Pt[4][4], W[4][3], H[3][4], HP[3][4], S[3][3], Si[3][3], K[4][3];
+  double P[4][4], F[4][4], FP[4][4], Pt[4][4], W[4][3], H[3][4], HP[3][4], PHt[4][3], S[3][3], Si[3][3], K[4][3];
   double q[4], qt[4], v[3];
   for (int i = 0; i < 4; ++i)
     for (int j = 0; j < 4; ++j) P[i][j] = P0(i, j);
@@ -225,9 +225,15 @@ NumericMatrix ekf_imu_cpp(const NumericMatrix& gyr, const NumericMatrix& acc, co
     Si[1][0] = B_ / det; Si[1][1] = (a * k - cc * g) / det;  Si[1][2] = -(a * f - cc * d) / det;
     Si[2][0] = C_ / det; Si[2][1] = -(a * h - b * g) / det;  Si[2][2] = (a * e - b * d) / det;
 
-    // Kalman gain K = P_t H^T S^-1 = HP^T S^-1 (P_t is symmetric)
+    // Kalman gain K = P_t H^T S^-1. P_t is only symmetric up to rounding,
+    // so P_t H^T must not be replaced by (H P_t)^T: with a small var_acc,
+    // that shortcut amplifies the rounding asymmetry until the filter
+    // diverges (after about 8000 samples at var_acc = 2e-3).
     for (int i = 0; i < 4; ++i)
-      for (int j = 0; j < 3; ++j) K[i][j] = HP[0][i] * Si[0][j] + HP[1][i] * Si[1][j] + HP[2][i] * Si[2][j];
+      for (int j = 0; j < 3; ++j)
+        PHt[i][j] = Pt[i][0] * H[j][0] + Pt[i][1] * H[j][1] + Pt[i][2] * H[j][2] + Pt[i][3] * H[j][3];
+    for (int i = 0; i < 4; ++i)
+      for (int j = 0; j < 3; ++j) K[i][j] = PHt[i][0] * Si[0][j] + PHt[i][1] * Si[1][j] + PHt[i][2] * Si[2][j];
 
     // Correction: P = (I - K H) P_t, q = q_t + K v
     for (int i = 0; i < 4; ++i)

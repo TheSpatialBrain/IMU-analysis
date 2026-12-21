@@ -1,4 +1,4 @@
-# Tests for find_imu_columns() and plot_imu_ahrs_dg().
+# Tests for find_imu_columns() and plot_imu_dg().
 #
 # The naming cases are shared with the Python tests
 # (analysis/python/tests/test_plotting.py).
@@ -50,17 +50,17 @@ g_sim <- gravity_in_sensor_frame(q_sim)
 
 panel_data <- function(widget, k) unlist(widget$x$data[[k + 1]])  # column k of a panel (after time)
 
-test_that("plot_imu_ahrs_dg draws 2 panels without gravity information", {
-  w <- plot_imu_ahrs_dg(imu_sim, sr = 300)
+test_that("plot_imu_dg draws 2 panels without gravity information", {
+  w <- plot_imu_dg(imu_sim, sr = 300)
   expect_length(w, 2)
   expect_equal(panel_data(w[[1]], 1), imu_sim$ax)
   expect_equal(panel_data(w[[2]], 3), imu_sim$gz)
   expect_identical(w[[2]]$x$attrs$xlabel, "Time (s)")
 })
 
-test_that("plot_imu_ahrs_dg draws 3 panels with gravity columns", {
+test_that("plot_imu_dg draws 3 panels with gravity columns", {
   d <- cbind(imu_sim, AGx = g_sim[, 1], AGy = g_sim[, 2], AGz = g_sim[, 3])
-  w <- plot_imu_ahrs_dg(d)
+  w <- plot_imu_dg(d)
   expect_length(w, 3)
   expect_length(w[[1]]$x$attrs$labels, 7)  # time, 3 raw, 3 gravitational
   expect_equal(panel_data(w[[1]], 4), unname(g_sim[, 1]))
@@ -70,20 +70,20 @@ test_that("plot_imu_ahrs_dg draws 3 panels with gravity columns", {
   expect_identical(w[[3]]$x$attrs$xlabel, "Sample")  # no time column, no sr
 })
 
-test_that("plot_imu_ahrs_dg computes gravity from quaternions", {
-  w <- plot_imu_ahrs_dg(cbind(imu_sim, q_sim))
+test_that("plot_imu_dg computes gravity from quaternions", {
+  w <- plot_imu_dg(cbind(imu_sim, q_sim))
   expect_length(w, 3)
   expect_equal(panel_data(w[[1]], 5), unname(g_sim[, 2]))
 })
 
-test_that("plot_imu_ahrs_dg uses the time of a ts and tlim", {
+test_that("plot_imu_dg uses the time of a ts and tlim", {
   x <- ts(as.matrix(imu_sim), frequency = 300, start = 0)
-  w <- plot_imu_ahrs_dg(x, tlim = c(0.5, 1))
+  w <- plot_imu_dg(x, tlim = c(0.5, 1))
   t <- unlist(w[[1]]$x$data[[1]])
   expect_equal(range(t), c(0.5, 1))
   expect_length(t, 151)
 })
 
-test_that("plot_imu_ahrs_dg rejects data without angular velocity", {
-  expect_error(plot_imu_ahrs_dg(imu_sim[, names(imu_sim) != "gz"]), "angular velocity")
+test_that("plot_imu_dg rejects data without angular velocity", {
+  expect_error(plot_imu_dg(imu_sim[, names(imu_sim) != "gz"]), "angular velocity")
 })

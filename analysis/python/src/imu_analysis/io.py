@@ -7,7 +7,6 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
@@ -569,93 +568,3 @@ def load_imu(
 
     data.insert(0, "time", np.arange(len(data), dtype=float) / sf_val)
     return data
-
-# Plotting functions ----
-
-def plot_imu(
-    data: pd.DataFrame,
-    title: str | None = None,
-    colors: Sequence[str] = ("#D55E00", "#009E73", "#0072B2"),
-    figsize: tuple[float, float] = (10.0, 6.0),
-    show: bool = True,
-) -> tuple[plt.Figure, tuple[plt.Axes, plt.Axes]]:
-    """Plot a synchronized two-panel time series of raw IMU acceleration and gyroscope data.
-
-    The upper panel displays raw linear accelerations (`ax`, `ay`, `az`) in `g` and
-    the lower panel displays angular velocities (`gx`, `gy`, `gz`) in `deg/s`, each
-    with symmetric y-limits scaled to `1.05` times the maximum absolute value.
-    """
-    acc_cols = ["ax", "ay", "az"]
-    gyr_cols = ["gx", "gy", "gz"]
-
-    if len(colors) != 3:
-        raise ValueError("`colors` must contain exactly 3 axis colors (X, Y, Z).")
-
-    required_cols = [*acc_cols, *gyr_cols]
-    missing_cols = [col for col in required_cols if col not in data.columns]
-    if missing_cols:
-        raise KeyError(f"Missing required IMU columns: {missing_cols}")
-
-    if "time" in data.columns:
-        time_vals = data["time"].to_numpy(dtype=float)
-    elif isinstance(data.index, (pd.Index, np.ndarray)) and np.issubdtype(
-        np.asarray(data.index).dtype, np.number
-    ):
-        time_vals = np.asarray(data.index, dtype=float)
-    else:
-        time_vals = np.arange(len(data), dtype=float)
-
-    acc_vals = data[acc_cols].to_numpy(dtype=float)
-    gyr_vals = data[gyr_cols].to_numpy(dtype=float)
-
-    a_max = 1.05 * float(np.max(np.abs(acc_vals))) if acc_vals.size > 0 else 1.0
-    g_max = 1.05 * float(np.max(np.abs(gyr_vals))) if gyr_vals.size > 0 else 1.0
-    if a_max == 0.0:
-        a_max = 1.0
-    if g_max == 0.0:
-        g_max = 1.0
-
-    fig, (ax_acc, ax_gyr) = plt.subplots(
-        nrows=2,
-        ncols=1,
-        sharex=True,
-        figsize=figsize,
-        facecolor="white",
-    )
-
-    for col_idx, col_name in enumerate(acc_cols):
-        ax_acc.plot(
-            time_vals,
-            acc_vals[:, col_idx],
-            color=colors[col_idx],
-            linewidth=1.0,
-            label=col_name,
-        )
-
-    ax_acc.set_ylim(-a_max, a_max)
-    ax_acc.set_ylabel("Acceleration (g)")
-    ax_acc.grid(True, alpha=0.35)
-    ax_acc.legend(loc="upper right", frameon=True)
-    if title:
-        ax_acc.set_title(title)
-
-    for col_idx, col_name in enumerate(gyr_cols):
-        ax_gyr.plot(
-            time_vals,
-            gyr_vals[:, col_idx],
-            color=colors[col_idx],
-            linewidth=1.0,
-            label=col_name,
-        )
-
-    ax_gyr.set_ylim(-g_max, g_max)
-    ax_gyr.set_ylabel("Angular velocity (deg/s)")
-    ax_gyr.set_xlabel("Time (s)")
-    ax_gyr.grid(True, alpha=0.35)
-    ax_gyr.legend(loc="upper right", frameon=True)
-
-    fig.tight_layout()
-    if show:
-        plt.show()
-
-    return fig, (ax_acc, ax_gyr)

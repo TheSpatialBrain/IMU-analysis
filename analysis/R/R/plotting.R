@@ -85,7 +85,7 @@ lighten_color <- function(color, amount) {
 
 #' Plot IMU Signals and AHRS Outputs (Interactive dygraphs)
 #'
-#' Plots IMU signals, and the outputs of an AHRS filter when present, as
+#' Plots IMU signals (e.g. the output of \code{load_imu()}), and the outputs of an AHRS filter when present, as
 #' synchronized interactive \pkg{dygraphs} panels. The columns are found from
 #' their names with \code{find_imu_columns()}. The data must have 3-axis
 #' acceleration and angular velocity columns. Then:
@@ -102,7 +102,7 @@ lighten_color <- function(color, amount) {
 #' Quaternions are assumed to follow the conventions of this package (order
 #' given by their names, rotation from the sensor to the Earth frame, gravity
 #' reference \code{(0, 0, 1)} as with \code{frame = "NED"}). Same behavior as
-#' \code{plot_imu_ahrs()} in the Python package \code{imu_analysis}.
+#' \code{plot_imu()} in the Python package \code{imu_analysis}.
 #'
 #' @param data IMU signals, possibly with AHRS outputs: a data frame, matrix or
 #'   multivariate time series (\code{ts}, e.g. from \code{load_imu()}) with
@@ -118,26 +118,31 @@ lighten_color <- function(color, amount) {
 #' @param lighten How much lighter (mixed with white, between 0 and 1) the raw
 #'   acceleration is drawn under the gravitational acceleration.
 #'
+#' In interactive sessions (e.g. RStudio), the panels are sized from the
+#' current graphics device (\code{grDevices::dev.size("px")}), to fill the
+#' viewer; otherwise they have fixed heights. The stylesheet
+#' \code{inst/css/legend.css} places the legends.
+#'
 #' @return A browsable \code{htmltools::tagList} with the 2 or 3
-#'   \pkg{dygraphs} widgets, synchronized (\code{group = "imu_ahrs"}), the last
+#'   \pkg{dygraphs} widgets, synchronized (\code{group = "imudata"}), the last
 #'   one with a range selector.
 #'
-#' @seealso \code{\link{plot_imu_dg}}, \code{\link{find_imu_columns}},
+#' @seealso \code{\link{load_imu}}, \code{\link{find_imu_columns}},
 #'   \code{\link{gravity_in_sensor_frame}}
 #'
 #' @examples
 #' \dontrun{
 #' imu <- read.csv("~/Git/IMU-analysis/data/example_imu.csv")
-#' plot_imu_ahrs_dg(imu, sr = 300, tlim = c(85, 95))
+#' plot_imu_dg(imu, sr = 300, tlim = c(85, 95))
 #'
 #' q <- ekf(as.matrix(imu[, c("gx", "gy", "gz")]) * pi / 180,
 #'          as.matrix(imu[, c("ax", "ay", "az")]), frequency = 300,
 #'          var_acc = 2e-3, var_gyr = 0.75)
-#' plot_imu_ahrs_dg(cbind(imu, q), sr = 300, tlim = c(85, 95))  # with gravity
+#' plot_imu_dg(cbind(imu, q), sr = 300, tlim = c(85, 95))  # with gravity
 #' }
 #'
 #' @export
-plot_imu_ahrs_dg <- function(data, sr = NULL, tlim = NULL, title = NULL,
+plot_imu_dg <- function(data, sr = NULL, tlim = NULL, title = NULL,
                              xcol = "#ff7f0e", ycol = "#2ca02c", zcol = "#1f77b4",
                              lighten = 0.6) {
   if (!is.numeric(lighten) || length(lighten) != 1 || lighten < 0 || lighten > 1) {
@@ -187,14 +192,31 @@ plot_imu_ahrs_dg <- function(data, sr = NULL, tlim = NULL, title = NULL,
     m <- 1.05 * max(abs(unlist(list(...))), na.rm = TRUE)
     if (m > 0) c(-m, m) else c(-1, 1)
   }
+  # Panel sizes: fill the viewer in interactive sessions (like RStudio's),
+  # fixed heights otherwise (dev.size() would open a graphics device)
+  n_panels <- if (is.null(acc_g)) 2 else 3
+  width <- NULL
+  heights <- c(220, 260)  # other panels, last panel (with range selector)
+  if (interactive()) {
+    size <- grDevices::dev.size("px")
+    width <- size[1] - 15
+    heights <- pmax(150, c(size[2] / n_panels - 30, size[2] / n_panels + 10))
+  }
+  cssfile <- system.file("css", "legend.css", package = "imuAnalysis")
+  if (!nzchar(cssfile) && file.exists(file.path("inst", "css", "legend.css"))) {
+    cssfile <- file.path("inst", "css", "legend.css")
+  }
+
   panel <- function(values, names, y_label, colors, y_range, last = FALSE, main = NULL) {
     df <- data.frame(time = t, values)
     colnames(df) <- c("time", names)
-    g <- dygraphs::dygraph(df, group = "imu_ahrs", main = main, height = if (last) 260 else 220) |>
+    g <- dygraphs::dygraph(df, group = "imudata", main = main, width = width,
+                           height = if (last) heights[2] else heights[1]) |>
       dygraphs::dyOptions(strokeWidth = 1, colors = colors, drawXAxis = last) |>
       dygraphs::dyAxis("x", drawGrid = FALSE, label = if (last) xlabel else NULL) |>
       dygraphs::dyAxis("y", drawGrid = TRUE, valueRange = y_range, label = y_label) |>
       dygraphs::dyLegend(width = 400)
+    if (nzchar(cssfile)) g <- dygraphs::dyCSS(g, css = cssfile)
     if (last) g <- dygraphs::dyRangeSelector(g, height = 25)
     g
   }

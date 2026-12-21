@@ -1,4 +1,4 @@
-"""Tests for imu_analysis.plotting (find_imu_columns, plot_imu_ahrs).
+"""Tests for imu_analysis.plotting (find_imu_columns, plot_imu).
 
 The naming cases are shared with the R tests (analysis/R/tests/testthat/test-plotting.R).
 
@@ -16,7 +16,7 @@ import pandas as pd
 import pytest
 
 from imu_analysis.ahrs import ekf, gravity_in_sensor_frame
-from imu_analysis.plotting import find_imu_columns, plot_imu_ahrs
+from imu_analysis.plotting import find_imu_columns, plot_imu
 
 # (column names, expected groups found)
 NAMING_CASES = [
@@ -67,7 +67,7 @@ def _ydata(ax):
 
 def test_two_panels_without_gravity(imu):
     df, _, _ = imu
-    fig, axes = plot_imu_ahrs(df, sr=300.0, show=False)
+    fig, axes = plot_imu(df, sr=300.0, show=False)
     assert len(axes) == 2
     np.testing.assert_array_equal(_ydata(axes[0])[0], df["ax"])
     np.testing.assert_array_equal(_ydata(axes[1])[2], df["gz"])
@@ -78,7 +78,7 @@ def test_two_panels_without_gravity(imu):
 def test_three_panels_with_gravity_columns(imu):
     df, _, g = imu
     d = df.assign(AGx=g[:, 0], AGy=g[:, 1], AGz=g[:, 2])
-    fig, axes = plot_imu_ahrs(d, show=False)
+    fig, axes = plot_imu(d, show=False)
     assert len(axes) == 3
     lines = axes[0].get_lines()
     assert len(lines) == 6  # 3 raw, then 3 gravitational
@@ -94,7 +94,7 @@ def test_three_panels_with_gravity_columns(imu):
 def test_gravity_computed_from_quaternions(imu):
     df, q, g = imu
     d = df.join(pd.DataFrame(q, columns=["w", "x", "y", "z"]))
-    fig, axes = plot_imu_ahrs(d, show=False)
+    fig, axes = plot_imu(d, show=False)
     assert len(axes) == 3
     np.testing.assert_allclose(axes[0].get_lines()[4].get_ydata(), g[:, 1])
     plt.close(fig)
@@ -103,7 +103,7 @@ def test_gravity_computed_from_quaternions(imu):
 def test_time_column_and_tlim(imu):
     df, _, _ = imu
     d = df.assign(time=np.arange(len(df)) / 300.0)
-    fig, axes = plot_imu_ahrs(d, tlim=(0.5, 1.0), show=False)
+    fig, axes = plot_imu(d, tlim=(0.5, 1.0), show=False)
     t = axes[0].get_lines()[0].get_xdata()
     assert t.min() >= 0.5 and t.max() <= 1.0 and len(t) == 151
     plt.close(fig)
@@ -112,4 +112,26 @@ def test_time_column_and_tlim(imu):
 def test_missing_columns_raise(imu):
     df, _, _ = imu
     with pytest.raises(ValueError, match="angular velocity"):
-        plot_imu_ahrs(df.drop(columns="gz"), show=False)
+        plot_imu(df.drop(columns="gz"), show=False)
+
+
+def test_numeric_index_as_time(imu):
+    df, _, _ = imu
+    d = df.set_index(pd.Index(np.arange(len(df)) / 300.0 + 10.0))
+    fig, axes = plot_imu(d, show=False)
+    assert axes[-1].get_xlabel() == "Time (s)"
+    assert axes[0].get_lines()[0].get_xdata()[0] == 10.0
+    plt.close(fig)
+
+
+def test_load_imu_output():
+    """The columns of load_imu() (time, ax ... gz) give two panels against time."""
+    from pathlib import Path
+
+    csv = Path(__file__).resolve().parents[3] / "data" / "example_imu.csv"
+    df = pd.read_csv(csv, nrows=3000)
+    df.insert(0, "time", np.arange(len(df)) / 300.0)
+    fig, axes = plot_imu(df.drop(columns="counter"), show=False)
+    assert len(axes) == 2
+    assert axes[-1].get_xlabel() == "Time (s)"
+    plt.close(fig)

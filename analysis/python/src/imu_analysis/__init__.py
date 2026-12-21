@@ -7,6 +7,7 @@ imu_analysis.calibration  Gyroscope and accelerometer offsets (`compute_offsets`
                           `fit_acc_calibration`).
 imu_analysis.preprocessing  Offset correction (`subtract_offsets`), interpolation of saturated
                           samples (`interpolate_saturated`).
+imu_analysis.plotting     Plots of IMU signals and AHRS outputs (`plot_imu_ahrs`).
 imu_analysis.rotations    Pitch-roll poses on a Fibonacci sphere and their plots.
 imu_analysis.blocks       Contiguous-block detection (`find_blocks`).
 imu_analysis.ahrs         Attitude filters accelerated with Numba (`madgwick`, `mahony`,
@@ -19,6 +20,7 @@ from .ahrs import acc2q, ekf, gravity_in_sensor_frame, madgwick, mahony
 from .blocks import find_block_bounds, find_blocks
 from .calibration import compute_offsets, fit_acc_calibration
 from .io import load_imu, parse_imu_header, plot_imu
+from .plotting import find_imu_columns, plot_imu_ahrs
 from .preprocessing import interpolate_saturated, subtract_offsets
 from .rotations import generate_pitch_roll_poses
 
@@ -34,6 +36,7 @@ __all__ = [
     "ekf",
     "find_block_bounds",
     "find_blocks",
+    "find_imu_columns",
     "fit_acc_calibration",
     "generate_pitch_roll_poses",
     "gravity_in_sensor_frame",
@@ -43,5 +46,6 @@ __all__ = [
     "mahony",
     "parse_imu_header",
     "plot_imu",
+    "plot_imu_ahrs",
     "subtract_offsets",
 ]

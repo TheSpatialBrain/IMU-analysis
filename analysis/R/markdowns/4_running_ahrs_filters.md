@@ -56,23 +56,13 @@ Walkthrough 3 computes the offsets with `compute_offsets()`, which returns a tab
 - gyroscope: $`\boldsymbol{\omega} - \mathbf{o}_\text{gyr}`$;
 - accelerometer: $`\mathbf{s} \circ (\mathbf{a} - \mathbf{o}_\text{acc})`$, with $`\circ`$ the element-wise product (and $`\mathbf{s} = 1`$ without stretch factors).
 
-The offsets must come from a calibration recording of **the same IMU**, and be applied in the same axes: `compute_offsets()` works in the sensor's own axes (`load_imu(..., remap = FALSE)`), so subtract the offsets before any change of axes.
+`subtract_offsets()` applies these corrections to a data frame, matrix or time series, and leaves its other columns unchanged.
+
+The offsets must come from a calibration recording of **the same IMU**, and be applied in the same axes: `compute_offsets()` works in the sensor's own axes (`load_imu(..., remap = FALSE)`), so subtract the offsets before any change of axes. When reading a raw recording, `load_imu(fname, offsets = offsets)` does both in the right order: it subtracts the offsets, then aligns the axes to the head reference frame (section 3).
 
 The example recording is already corrected, so we use neutral offsets (0) and stretch factors (1) here, which leave the data unchanged. With your own data, replace them with the output of `compute_offsets()`, as shown in the comment.
 
 ```R
-subtract_offsets <- function(df, offsets, col_acc = c("ax", "ay", "az"), col_gyr = c("gx", "gy", "gz")) {
-  o_cols <- c("offset.x", "offset.y", "offset.z")
-  out <- df
-  out[col_gyr] <- sweep(as.matrix(df[col_gyr]), 2, as.numeric(offsets["gyr", o_cols]))
-  acc <- sweep(as.matrix(df[col_acc]), 2, as.numeric(offsets["acc", o_cols]))
-  if ("stretch.x" %in% colnames(offsets)) {  # stretch factors, if fitted
-    acc <- sweep(acc, 2, as.numeric(offsets["acc", c("stretch.x", "stretch.y", "stretch.z")]), "*")
-  }
-  out[col_acc] <- acc
-  out
-}
-
 # With your own data, compute the offsets from a calibration recording of the same IMU:
 # offsets <- compute_offsets("path/to/calibration_data.txt", stretch = TRUE)
 offsets <- rbind(

@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 
 from ._utils import _format_natural_list
+from .ahrs import ekf, madgwick, mahony
 from .preprocessing import subtract_offsets
 
 # IMU header ----
@@ -271,6 +272,16 @@ def apply_invmatrix(
 
 # Load IMU data ----
 
+# Settings of the attitude filters run by `load_imu(apply_filter=True)`: those
+# of the walkthroughs (notebook 4), for head-mounted IMUs in rodents at 300 Hz.
+FILTER_SETTINGS: dict[str, dict[str, Any]] = {
+    "ekf": {"frame": "NED", "var_acc": 2e-3, "var_gyr": 0.75},
+    "madgwick": {"gain": 0.033},
+    "mahony": {"k_P": 1.0, "k_I": 0.3},
+}
+_FILTERS = {"ekf": ekf, "madgwick": madgwick, "mahony": mahony}
+
+
 def load_imu(
     fname: str | Path,
     ra: float | None = None,
@@ -279,6 +290,8 @@ def load_imu(
     remap: bool = True,
     verbose: bool = True,
     offsets: pd.DataFrame | None = None,
+    apply_filter: bool = False,
+    filter_type: str = "ekf",
 ) -> pd.DataFrame:
     """Load, preprocess, and optionally remap raw MPTek IMU ASCII data into a DataFrame.
 
@@ -314,12 +327,33 @@ def load_imu(
         stretch factors) are subtracted with `subtract_offsets()` after scaling
         and before the reference frame alignment, i.e. in the sensor's own axes,
         in which `compute_offsets()` computes them.
+    apply_filter : bool, default=False
+        If ``True``, estimates the attitude of the IMU after the offset
+        correction and the reference frame alignment, with the filter chosen by
+        `filter_type`, and adds the quaternions as columns ``qw, qx, qy, qz``
+        (rotation from the IMU to the Earth frame; gravity reference
+        ``(0, 0, 1)``). `plot_imu()` then shows the gravitational and
+        non-gravitational acceleration, and `gravity_in_sensor_frame()` gives
+        the gravitational acceleration. Subtract the gyroscope offsets first
+        (`offsets`): otherwise the attitude drifts, except with the Mahony
+        filter, which estimates them.
+    filter_type : {"ekf", "madgwick", "mahony"}, default="ekf"
+        Attitude filter used when `apply_filter` is ``True``: `ekf()`,
+        `madgwick()` or `mahony()`, with the settings of the walkthroughs
+        (`FILTER_SETTINGS`). For other settings, run the filter yourself on
+        the output of `load_imu()` (see notebook 4).
 
     Returns
     -------
     pd.DataFrame
         Time-indexed DataFrame starting at ``time = 0.0`` with step ``1.0 / sf``
-        and columns ``["time", "ax", "ay", "az", "gx", "gy", "gz", "temp"]``.
+        and columns ``["time", "ax", "ay", "az", "gx", "gy", "gz", "temp"]``,
+        followed by ``["qw", "qx", "qy", "qz"]`` if `apply_filter` is ``True``.
+
+    Examples
+    --------
+    >>> imu = load_imu("recording.txt", offsets=offsets, apply_filter=True)  # doctest: +SKIP
+    >>> plot_imu(imu, tlim=(0, 60))  # doctest: +SKIP
     """
     # ---------------------------------------------------------------------- #
     # 1. Parameter Initialization
@@ -345,6 +379,9 @@ def load_imu(
         print(f"Forcing gyroscope range to +-{rg_val} deg/s.")
     if not missing_sf:
         print(f"Forcing sampling frequency to {sf_val} Hz.")
+
+    if apply_filter and filter_type not in _FILTERS:
+        raise ValueError(f"`filter_type` must be \"ekf\", \"madgwick\" or \"mahony\", not {filter_type!r}.")
 
     file_path = Path(fname)
     if not file_path.exists():
@@ -561,7 +598,25 @@ def load_imu(
         data[gyr_cols] = apply_invmatrix(gyr_rot, invmat)
 
     # ---------------------------------------------------------------------- #
-    # 9. Final Formatting & Time Series Output
+    # 9. Attitude Estimation (Optional)
+    # ---------------------------------------------------------------------- #
+    if apply_filter:
+        if verbose:
+            print(f"\n=== Attitude Estimation ({filter_type}) ===")
+        if offsets is None and filter_type != "mahony":
+            warnings.warn(
+                "Attitude estimated without subtracting the gyroscope offsets (`offsets` is None): "
+                "it drifts with the offsets. Pass the output of `compute_offsets()`, or use "
+                'filter_type="mahony", which estimates them.',
+                stacklevel=2,
+            )
+        gyr = np.radians(data[gyr_cols].to_numpy(dtype=float))  # deg/s -> rad/s
+        acc = data[acc_cols].to_numpy(dtype=float)
+        q = _FILTERS[filter_type](gyr, acc, frequency=sf_val, **FILTER_SETTINGS[filter_type])
+        data[["qw", "qx", "qy", "qz"]] = q
+
+    # ---------------------------------------------------------------------- #
+    # 10. Final Formatting & Time Series Output
     # ---------------------------------------------------------------------- #
     if verbose:
         print("\n=== Final Formatting ===")

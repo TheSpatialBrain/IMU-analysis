@@ -253,10 +253,26 @@ apply_invmatrix <- function(M,invmat) {
 #'   \code{subtract_offsets()} after scaling and before the reference frame
 #'   alignment, i.e. in the sensor's own axes, in which \code{compute_offsets()}
 #'   computes them. Default \code{NULL}: no correction.
+#' @param apply_filter Logical. If \code{TRUE}, estimates the attitude of the
+#'   IMU after the offset correction and the reference frame alignment, with
+#'   the filter chosen by \code{filter_type}, and adds the quaternions as
+#'   columns \code{qw, qx, qy, qz} (rotation from the IMU to the Earth frame;
+#'   gravity reference \eqn{(0, 0, 1)}). \code{plot_imu_dg()} then shows the
+#'   gravitational and non-gravitational acceleration, and
+#'   \code{gravity_in_sensor_frame()} gives the gravitational acceleration.
+#'   Subtract the gyroscope offsets first (\code{offsets}): otherwise the
+#'   attitude drifts, except with the Mahony filter, which estimates them.
+#'   Default \code{FALSE}.
+#' @param filter_type Attitude filter used when \code{apply_filter = TRUE}:
+#'   \code{"ekf"} (default), \code{"madgwick"} or \code{"mahony"}, with the
+#'   settings of the walkthroughs: \code{ekf(frame = "NED", var_acc = 2e-3,
+#'   var_gyr = 0.75)}, \code{madgwick(gain = 0.033)}, \code{mahony(k_P = 1,
+#'   k_I = 0.3)}. For other settings, run the filter yourself on the output of
+#'   \code{load_imu()} (see walkthrough 4).
 #'
 #' @details
 #' \subsection{Sequential Execution Pipeline}{
-#' The processing pipeline runs through 9 stages:
+#' The processing pipeline runs through these stages:
 #' \enumerate{
 #'   \item \bold{Parameter Initialization:} Checks file existence, records
 #'         whether \code{ra}, \code{rg}, or \code{sf} were explicitly supplied,
@@ -289,6 +305,11 @@ apply_invmatrix <- function(M,invmat) {
 #'         \code{remap = TRUE}, rotates accelerometer and gyroscope vectors
 #'         \eqn{+\pi/4} rad CCW around Z via \code{rotate_V_CCW_about_z()} and
 #'         applies \code{invmat} via \code{apply_invmatrix()}.
+#'   \item \bold{Attitude Estimation (\code{apply_filter}):} When
+#'         \code{apply_filter = TRUE}, runs \code{ekf()}, \code{madgwick()} or
+#'         \code{mahony()} (\code{filter_type}) on the angular velocity in
+#'         rad/s and the acceleration, and adds the quaternions
+#'         \code{qw, qx, qy, qz}.
 #'   \item \bold{Final Formatting & Time Series Output:} Returns a
 #'         \code{\link[stats]{ts}} object starting at \eqn{t = 0} with
 #'         \code{frequency = sf}.
@@ -304,6 +325,8 @@ apply_invmatrix <- function(M,invmat) {
 #'   \item{\code{gx, gy, gz}}{Angular velocity (\eqn{\text{deg/s}}), in the head
 #'     reference frame if \code{remap = TRUE}.}
 #'   \item{\code{temp}}{Internal sensor temperature (\eqn{^\circ\text{C}}).}
+#'   \item{\code{qw, qx, qy, qz}}{Only with \code{apply_filter = TRUE}:
+#'     the quaternions estimated by the attitude filter.}
 #'   \item{\code{sync}}{Integer synchronization channel.}
 #' }
 #'
@@ -328,6 +351,11 @@ apply_invmatrix <- function(M,invmat) {
 #'
 #' str(imu_data)
 #' plot(imu_data[, c("ax", "ay", "az")], plot.type = "single")
+#'
+#' # Offsets subtracted, then attitude estimated with the EKF
+#' offsets <- compute_offsets("path/to/calibration_data.txt")
+#' imu_data <- load_imu("path/to/imu_data.txt", offsets = offsets, apply_filter = TRUE)
+#' plot_imu_dg(imu_data, tlim = c(0, 60))
 #' }
 #'
 #' @export
@@ -335,7 +363,11 @@ load_imu <- function(fname,
                      ra=2,rg=1000,sf=300,
                      remap=TRUE,
                      verbose=TRUE,
-                     offsets=NULL) {
+                     offsets=NULL,
+                     apply_filter=FALSE,
+                     filter_type=c("ekf","madgwick","mahony")) {
+  
+  filter_type <- match.arg(filter_type)
   
   # -------------------------------------------------------------------------- #
   # 1. Parameter Initialization ----
@@ -542,7 +574,29 @@ load_imu <- function(fname,
   }
   
   # -------------------------------------------------------------------------- #
-  # 9. Final Formatting & Time Series Output ----
+  # 9. Attitude Estimation (Optional) ----
+  # -------------------------------------------------------------------------- #
+  
+  if(apply_filter) {
+    if(verbose) cat("\n=== Attitude Estimation (", filter_type, ") ===\n", sep = "")
+    if(is.null(offsets) && filter_type != "mahony") {
+      warning("Attitude estimated without subtracting the gyroscope offsets (`offsets` is NULL): ",
+              "it drifts with the offsets. Pass the output of `compute_offsets()`, or use ",
+              "filter_type = \"mahony\", which estimates them.", call. = FALSE)
+    }
+    gyr <- as.matrix(data[,g]) * pi / 180  # deg/s -> rad/s
+    acc <- as.matrix(data[,a])
+    # Settings of the walkthroughs (walkthrough 4)
+    q <- switch(filter_type,
+                ekf = ekf(gyr, acc, frequency = sf, frame = "NED", var_acc = 2e-3, var_gyr = 0.75),
+                madgwick = madgwick(gyr, acc, frequency = sf, gain = 0.033),
+                mahony = mahony(gyr, acc, frequency = sf, k_P = 1, k_I = 0.3))
+    colnames(q) <- c("qw", "qx", "qy", "qz")
+    data <- cbind.data.frame(data, q)
+  }
+  
+  # -------------------------------------------------------------------------- #
+  # 10. Final Formatting & Time Series Output ----
   # -------------------------------------------------------------------------- #
   
   if(verbose) cat("\n=== Final Formatting ===\n")

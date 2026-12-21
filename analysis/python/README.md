@@ -1,5 +1,10 @@
 # Installation instructions
 
+There are two ways to use the Python package `imu_analysis`:
+
+* **To follow the workshop** (notebooks, tests, example data) or to change the package's code: work inside this repository, following sections 1 to 6.
+* **To use `imu_analysis` in a project of your own** (your own scripts, notebooks or analysis pipeline, in another folder): install it in that project from GitHub, as described in [section 7](#7-using-imu_analysis-in-your-own-python-project). You still need `uv` (section 1), or `pip`; you do not need to download this repository.
+
 ---
 
 ## 1. Install `uv` (Before the Session)
@@ -145,7 +150,101 @@ uv run python script_name.py
 
 ---
 
-## 7. Fallback Option (Without `uv`)
+## 7. Using `imu_analysis` in Your Own Python Project
+
+`imu_analysis` is not published on PyPI: `pip install imu-analysis` or `pip install imu-analysis-python` will fail with *No matching distribution found*. Install it directly from this GitHub repository instead. Two names are involved:
+
+* **`imu-analysis-python`** is the name you **install** (the *distribution* name, in `pyproject.toml`);
+* **`imu_analysis`** is the name you **import** in your code.
+
+The package lives in the `analysis/python` subfolder of the repository, which the installation command must point to with `#subdirectory=analysis/python`. Installing it also installs its dependencies (NumPy, pandas, SciPy, Matplotlib, Numba). It needs Python 3.11 or later.
+
+### 7.1 With `uv` (recommended)
+
+If your project does not have a `pyproject.toml` yet, create one first: open a terminal in your project folder and run `uv init` (once). Then add `imu_analysis`:
+
+```bash
+uv add "imu-analysis-python @ git+https://github.com/TheSpatialBrain/IMU-analysis#subdirectory=analysis/python"
+```
+
+This needs **Git** to be installed (check with `git --version`; on Windows, install [Git for Windows](https://git-scm.com/download/win), then open a new terminal). `uv add`:
+
+* adds `imu-analysis-python` to the `dependencies` of your `pyproject.toml`, and records where it comes from in a `[tool.uv.sources]` table:
+  ```toml
+  [tool.uv.sources]
+  imu-analysis-python = { git = "https://github.com/TheSpatialBrain/IMU-analysis", subdirectory = "analysis/python" }
+  ```
+* records the exact commit it installed in your `uv.lock`, so that your project keeps the same version of `imu_analysis` (on another computer too, after `uv sync`) until you decide to update it;
+* installs it into your project's `.venv/`.
+
+Then use it in your scripts or notebooks (run them with `uv run`, or select the project's `.venv/` interpreter in your editor as in section 4):
+
+```python
+import numpy as np
+import imu_analysis as ia
+
+imu = ia.load_imu("path/to/recording.txt")            # columns: time, ax, ay, az, gx, gy, gz
+sr = 1 / imu["time"].diff().median()                  # sampling rate, Hz
+gyr = np.radians(imu[["gx", "gy", "gz"]].to_numpy())  # deg/s -> rad/s
+acc = imu[["ax", "ay", "az"]].to_numpy()              # g
+imu[["qw", "qx", "qy", "qz"]] = ia.ekf(gyr, acc, frequency=sr, frame="NED")
+ia.plot_imu(imu, tlim=(0, 60))  # acceleration (gravitational and not) and angular velocity, first minute
+```
+
+The notebooks (`notebooks/`) show the complete workflow, including the offsets and the filters' parameters.
+
+**Updating** to the latest version of `imu_analysis` on GitHub:
+
+```bash
+uv lock --upgrade-package imu-analysis-python
+uv sync
+```
+
+**Choosing a version.** For reproducible analyses (e.g. for a publication), you can pin a given version: add `@` and a commit, branch or tag name after the repository address. For example, for commit `d53da36` (copy commit identifiers from the repository's [commit history](https://github.com/TheSpatialBrain/IMU-analysis/commits/main)):
+
+```bash
+uv add "imu-analysis-python @ git+https://github.com/TheSpatialBrain/IMU-analysis@d53da36#subdirectory=analysis/python"
+```
+
+`uv` writes it as `rev = "d53da36"` in `[tool.uv.sources]`; run the same command with another commit to change version.
+
+### 7.2 With `pip`
+
+In the virtual environment (or Conda environment) of your project, activated:
+
+```bash
+python -m pip install "imu-analysis-python @ git+https://github.com/TheSpatialBrain/IMU-analysis#subdirectory=analysis/python"
+```
+
+To pin a version, add `@<commit>` after the repository address, as above. To record it in a `requirements.txt` file, put that same line (without `python -m pip install` and the quotes) in the file.
+
+### 7.3 Without Git
+
+If Git is not installed (and cannot be), install from the ZIP archive that GitHub generates for the `main` branch; this works with `pip` and `uv add` alike:
+
+```bash
+python -m pip install "imu-analysis-python @ https://github.com/TheSpatialBrain/IMU-analysis/archive/refs/heads/main.zip#subdirectory=analysis/python"
+```
+
+For a given commit, replace `refs/heads/main` by the commit identifier (e.g. `archive/d53da36.zip`).
+
+### 7.4 From a local copy, to change `imu_analysis` while using it
+
+If you want to modify `imu_analysis` and see the changes in your own project at once, download this repository (section 2), then, from your project folder, install the local copy in *editable* mode (adapt the path to where you put the repository):
+
+```bash
+uv add --editable ../IMU-analysis/analysis/python
+```
+
+(With `pip`: `python -m pip install -e ../IMU-analysis/analysis/python`.) Edits to the files in `analysis/python/src/imu_analysis/` then take effect without reinstalling (restart the Python kernel of a running notebook). Note that `uv` records this local path in your `pyproject.toml`: the project then only works on computers where the repository sits at the same place relative to it.
+
+### 7.5 What is not included
+
+The package contains the functions only. The example recordings (`data/`), the notebooks and the documentation (`docs/`) stay in this repository: download it (section 2) to use them.
+
+---
+
+## 8. Fallback Option (Without `uv`)
 
 If `uv` cannot be installed on a restricted workstation and Python 3.11 or later is already installed, use standard `venv` and `pip`. From inside the Python project folder, `pip install -e .` installs the dependencies listed in `pyproject.toml` (without the exact versions pinned in `uv.lock`):
 
@@ -171,11 +270,14 @@ python scripts/check_setup.py
 
 ---
 
-## 8. Troubleshooting
+## 9. Troubleshooting
 
 * **`uv: command not found` (macOS/Linux) or `uv` is not recognized (Windows):** Open a brand-new terminal/PowerShell window after installing `uv`, or run `source ~/.bashrc` (or `source ~/.zshrc`) on Unix shells. Avoid running the installer with `sudo`.
 * **`ModuleNotFoundError: No module named 'imu_analysis'` in a notebook:** The notebook is not using the project's `.venv/` interpreter. Run `uv sync` in the Python project folder, then select the `.venv/` interpreter as the notebook kernel (section 4).
 * **Wrong working directory (`pyproject.toml` not found):** Run `pwd` (macOS/Linux) or `Get-Location` (Windows PowerShell) and `cd` into the folder containing `pyproject.toml` and `uv.lock` before running `uv sync`.
 * **Python version mismatch error during `uv sync` or `uv python pin`:** Check `requires-python` in `pyproject.toml` and `.python-version`, or let `uv` install the required Python version automatically via `uv sync`.
 * **Missing system development libraries on Linux:** If a package fails to build from source on Debian/Ubuntu, read the compiler/header error message, install the required `-dev` system package via `sudo apt-get install ...`, and re-run `uv sync`.
+* **`pip install imu-analysis` (or `imu-analysis-python`): `No matching distribution found`:** The package is not on PyPI; install it from GitHub as in section 7.
+* **`git` not found, or `Git operation failed`, when installing from GitHub (section 7):** Install Git (on Windows, [Git for Windows](https://git-scm.com/download/win)) and open a new terminal, or install from the ZIP archive (section 7.3).
+* **`ModuleNotFoundError: No module named 'imu_analysis'` in your own project:** `imu_analysis` was installed in another environment than the one running your code. With `uv`, run your code with `uv run` from your project folder, or select your project's `.venv/` interpreter in your editor; with `pip`, activate your project's environment before installing.
 * **Editor imports wrong packages:** Confirm your editor is pointing to `.venv/bin/python` (macOS/Linux) or `.venv\Scripts\python.exe` (Windows) rather than a global or Conda Python installation.

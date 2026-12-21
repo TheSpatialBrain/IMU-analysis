@@ -420,6 +420,7 @@ def _ekf_imu(gyr, acc, q0, var_gyr, var_acc, P0, a_ref, dt):
     W = np.empty((4, 3))
     H = np.empty((3, 4))
     HP = np.empty((3, 4))
+    PHt = np.empty((4, 3))
     S = np.empty((3, 3))
     Si = np.empty((3, 3))
     K = np.empty((4, 3))
@@ -513,10 +514,16 @@ def _ekf_imu(gyr, acc, q0, var_gyr, var_acc, P0, a_ref, dt):
         Si[1, 0], Si[1, 1], Si[1, 2] = B_ / det, (a * k - cc * g) / det, -(a * f - cc * d) / det
         Si[2, 0], Si[2, 1], Si[2, 2] = C_ / det, -(a * h - b * g) / det, (a * e - b * d) / det
 
-        # Kalman gain K = P_t H^T S^-1 = HP^T S^-1 (P_t is symmetric)
+        # Kalman gain K = P_t H^T S^-1. P_t is only symmetric up to rounding,
+        # so P_t H^T must not be replaced by (H P_t)^T: with a small var_acc,
+        # that shortcut amplifies the rounding asymmetry until the filter
+        # diverges (after about 8000 samples at var_acc = 2e-3).
         for i in range(4):
             for j in range(3):
-                K[i, j] = HP[0, i] * Si[0, j] + HP[1, i] * Si[1, j] + HP[2, i] * Si[2, j]
+                PHt[i, j] = Pt[i, 0] * H[j, 0] + Pt[i, 1] * H[j, 1] + Pt[i, 2] * H[j, 2] + Pt[i, 3] * H[j, 3]
+        for i in range(4):
+            for j in range(3):
+                K[i, j] = PHt[i, 0] * Si[0, j] + PHt[i, 1] * Si[1, j] + PHt[i, 2] * Si[2, j]
 
         # Correction: P = (I - K H) P_t, q = q_t + K v
         for i in range(4):

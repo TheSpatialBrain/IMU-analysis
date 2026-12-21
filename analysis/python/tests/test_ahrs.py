@@ -81,6 +81,27 @@ def test_matches_ahrs(request, ahrs_pkg, dataset, case, ours, ahrs_name, kwargs,
     np.testing.assert_allclose(result, expected, rtol=0, atol=1e-10)
 
 
+def _long_random_input():
+    """12000 random samples: long enough for rounding errors to build up in the EKF."""
+    rng = np.random.default_rng(7)
+    n = 12000
+    gyr = rng.normal(0, 0.5, (n, 3))
+    acc = np.array([0.0, 0.0, 1.0]) + rng.normal(0, 0.1, (n, 3))
+    return gyr, acc
+
+
+# Small accelerometer noise, as used in DISSeCT (Fayat et al., 2021)
+SMALL_ACC_NOISE = {"var_gyr": 0.75, "var_acc": 2e-3}
+
+
+def test_ekf_small_acc_noise_matches_ahrs(ahrs_pkg):
+    gyr, acc = _long_random_input()
+    expected = ahrs_pkg.filters.EKF(gyr=gyr, acc=acc, frequency=FREQ, **SMALL_ACC_NOISE).Q
+    result = ekf(gyr, acc, FREQ, **SMALL_ACC_NOISE)
+
+    np.testing.assert_allclose(result, expected, rtol=0, atol=1e-9)
+
+
 def test_acc2q_matches_ahrs(ahrs_pkg):
     from ahrs.common.orientation import acc2q as ahrs_acc2q
 
@@ -119,6 +140,16 @@ def test_converges_to_static_tilt(fn):
     g_end = gravity_in_sensor_frame(Q[-1])
     angle = np.degrees(np.arccos(np.clip(g_end @ true_up, -1.0, 1.0)))
     assert angle < 1.0
+
+
+def test_ekf_stable_with_small_acc_noise():
+    # Regression test: computing the Kalman gain as (H P_t)^T instead of
+    # P_t H^T made the filter diverge to NaN after about 8000 samples here.
+    gyr, acc = _long_random_input()
+    Q = ekf(gyr, acc, FREQ, **SMALL_ACC_NOISE)
+
+    assert np.all(np.isfinite(Q))
+    np.testing.assert_allclose(np.linalg.norm(Q, axis=1), 1.0, atol=1e-12)
 
 
 def test_gravity_of_acc2q_is_the_measured_direction():

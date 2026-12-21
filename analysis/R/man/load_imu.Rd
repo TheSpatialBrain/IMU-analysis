@@ -11,7 +11,9 @@ load_imu(
   sf = 300,
   remap = TRUE,
   verbose = TRUE,
-  offsets = NULL
+  offsets = NULL,
+  apply_filter = FALSE,
+  filter_type = c("ekf", "madgwick", "mahony")
 )
 }
 \arguments{
@@ -43,6 +45,24 @@ given, the offsets (and stretch factors) are subtracted with
 \code{subtract_offsets()} after scaling and before the reference frame
 alignment, i.e. in the sensor's own axes, in which \code{compute_offsets()}
 computes them. Default \code{NULL}: no correction.}
+
+\item{apply_filter}{Logical. If \code{TRUE}, estimates the attitude of the
+IMU after the offset correction and the reference frame alignment, with
+the filter chosen by \code{filter_type}, and adds the quaternions as
+columns \code{qw, qx, qy, qz} (rotation from the IMU to the Earth frame;
+gravity reference \eqn{(0, 0, 1)}). \code{plot_imu_dg()} then shows the
+gravitational and non-gravitational acceleration, and
+\code{gravity_in_sensor_frame()} gives the gravitational acceleration.
+Subtract the gyroscope offsets first (\code{offsets}): otherwise the
+attitude drifts, except with the Mahony filter, which estimates them.
+Default \code{FALSE}.}
+
+\item{filter_type}{Attitude filter used when \code{apply_filter = TRUE}:
+\code{"ekf"} (default), \code{"madgwick"} or \code{"mahony"}, with the
+settings of the walkthroughs: \code{ekf(frame = "NED", var_acc = 2e-3,
+  var_gyr = 0.75)}, \code{madgwick(gain = 0.033)}, \code{mahony(k_P = 1,
+  k_I = 0.3)}. For other settings, run the filter yourself on the output of
+\code{load_imu()} (see walkthrough 4).}
 }
 \value{
 An invisible multivariate time-series object
@@ -54,6 +74,8 @@ head reference frame if \code{remap = TRUE}.}
 \item{\code{gx, gy, gz}}{Angular velocity (\eqn{\text{deg/s}}), in the head
 reference frame if \code{remap = TRUE}.}
 \item{\code{temp}}{Internal sensor temperature (\eqn{^\circ\text{C}}).}
+\item{\code{qw, qx, qy, qz}}{Only with \code{apply_filter = TRUE}:
+the quaternions estimated by the attitude filter.}
 \item{\code{sync}}{Integer synchronization channel.}
 }
 }
@@ -66,7 +88,7 @@ sensor axes into a head-centered reference frame.
 }
 \details{
 \subsection{Sequential Execution Pipeline}{
-The processing pipeline runs through 9 stages:
+The processing pipeline runs through these stages:
 \enumerate{
 \item \bold{Parameter Initialization:} Checks file existence, records
 whether \code{ra}, \code{rg}, or \code{sf} were explicitly supplied,
@@ -99,6 +121,11 @@ sensor's own axes.
 \code{remap = TRUE}, rotates accelerometer and gyroscope vectors
 \eqn{+\pi/4} rad CCW around Z via \code{rotate_V_CCW_about_z()} and
 applies \code{invmat} via \code{apply_invmatrix()}.
+\item \bold{Attitude Estimation (\code{apply_filter}):} When
+\code{apply_filter = TRUE}, runs \code{ekf()}, \code{madgwick()} or
+\code{mahony()} (\code{filter_type}) on the angular velocity in
+rad/s and the acceleration, and adds the quaternions
+\code{qw, qx, qy, qz}.
 \item \bold{Final Formatting & Time Series Output:} Returns a
 \code{\link[stats]{ts}} object starting at \eqn{t = 0} with
 \code{frequency = sf}.
@@ -124,6 +151,11 @@ imu_data <- load_imu(
 
 str(imu_data)
 plot(imu_data[, c("ax", "ay", "az")], plot.type = "single")
+
+# Offsets subtracted, then attitude estimated with the EKF
+offsets <- compute_offsets("path/to/calibration_data.txt")
+imu_data <- load_imu("path/to/imu_data.txt", offsets = offsets, apply_filter = TRUE)
+plot_imu_dg(imu_data, tlim = c(0, 60))
 }
 
 }

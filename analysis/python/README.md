@@ -82,6 +82,7 @@ analysis/python/
 │   ├── io.py                 # load_imu(), header parsing, plot_imu()
 │   ├── calibration.py        # compute_offsets(), fit_acc_calibration()
 │   ├── rotations.py          # pitch-roll poses on a Fibonacci sphere
+│   ├── preprocessing.py      # interpolate_saturated()
 │   ├── blocks.py             # find_blocks() (contiguous-block detection)
 │   └── ahrs.py               # madgwick(), mahony(), ekf() attitude filters (Numba)
 ├── notebooks/                # workshop notebooks (use `import imu_analysis`)

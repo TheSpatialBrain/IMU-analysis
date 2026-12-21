@@ -1,10 +1,11 @@
-"""IMU analysis tools: data loading, calibration, rotations, block detection and attitude filters.
+"""IMU analysis tools: data loading, calibration, preprocessing, rotations, block detection and attitude filters.
 
 Modules
 -------
 imu_analysis.io           Load IMU recordings (`load_imu`), parse headers, plot data.
 imu_analysis.calibration  Gyroscope and accelerometer offsets (`compute_offsets`,
                           `fit_acc_calibration`).
+imu_analysis.preprocessing  Interpolation of saturated samples (`interpolate_saturated`).
 imu_analysis.rotations    Pitch-roll poses on a Fibonacci sphere and their plots.
 imu_analysis.blocks       Contiguous-block detection (`find_blocks`).
 imu_analysis.ahrs         Attitude filters accelerated with Numba (`madgwick`, `mahony`,
@@ -17,6 +18,7 @@ from .ahrs import acc2q, ekf, gravity_in_sensor_frame, madgwick, mahony
 from .blocks import find_block_bounds, find_blocks
 from .calibration import compute_offsets, fit_acc_calibration
 from .io import load_imu, parse_imu_header, plot_imu
+from .preprocessing import interpolate_saturated
 from .rotations import generate_pitch_roll_poses
 
 try:
@@ -34,6 +36,7 @@ __all__ = [
     "fit_acc_calibration",
     "generate_pitch_roll_poses",
     "gravity_in_sensor_frame",
+    "interpolate_saturated",
     "load_imu",
     "madgwick",
     "mahony",

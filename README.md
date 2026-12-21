@@ -24,7 +24,7 @@ The analysis code exists twice, with the same functions and defaults:
 | Installation | [Python README](analysis/python/README.md) | [R README](analysis/R/README.md) |
 | Tests | `uv run pytest` | `testthat::test_local()` |
 
-The main functions are the same in both packages: `load_imu()` (read a recording), `generate_pitch_roll_poses()` (calibration poses), `compute_offsets()` (gyroscope and accelerometer offsets), and `madgwick()`, `mahony()`, `ekf()` with `gravity_in_sensor_frame()` (AHRS filters). The two packages give the same results: their AHRS filters are tested against the same reference outputs and agree to floating-point precision, and their offsets agree to about four decimal places (the immobility detection uses slightly different density estimates in R and Python).
+The main functions are the same in both packages: `load_imu()` (read a recording), `generate_pitch_roll_poses()` (calibration poses), `compute_offsets()` (gyroscope and accelerometer offsets), `interpolate_saturated()` (saturated samples), and `madgwick()`, `mahony()`, `ekf()` with `gravity_in_sensor_frame()` (AHRS filters). The two packages give the same results: their AHRS filters are tested against the same reference outputs and agree to floating-point precision, and their offsets agree to about four decimal places (the immobility detection uses slightly different density estimates in R and Python).
 
 The walkthroughs follow the same three steps in both languages:
 
@@ -68,6 +68,7 @@ IMU-analysis/
     │   │   ├── io.py              # load_imu(), header parsing, plot_imu()
     │   │   ├── calibration.py     # compute_offsets(), fit_acc_calibration()
     │   │   ├── rotations.py       # calibration poses on a Fibonacci sphere
+    │   │   ├── preprocessing.py   # interpolate_saturated()
     │   │   ├── blocks.py          # find_blocks() (contiguous-block detection)
     │   │   └── ahrs.py            # madgwick(), mahony(), ekf() (Numba)
     │   ├── notebooks/             # walkthroughs 1-4 (Jupyter)
@@ -80,6 +81,7 @@ IMU-analysis/
         │   ├── io.R               # load_imu(), header parsing, plot_imu_dg()
         │   ├── calibration.R      # compute_offsets(), fit_acc_calibration()
         │   ├── rotations.R        # calibration poses on a Fibonacci sphere
+        │   ├── preprocessing.R    # interpolate_saturated()
         │   ├── blocks.R           # find_blocks()
         │   ├── ahrs.R             # madgwick(), mahony(), ekf()
         │   └── utilities.R        # header reader and helpers

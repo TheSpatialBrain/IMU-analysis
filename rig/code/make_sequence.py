@@ -20,8 +20,10 @@ How the sequence is built:
   (pitch 0, roll 0, IMU upright), and ends there.
 - The order of the moves does not change the pose: stepper 2 is carried by
   stepper 1, so the orientation of the IMU depends only on the angles of the
-  two motors, not on which one turned first (see README.md). By default, the
-  poses are reordered to shorten the run, and each move is pitch, then roll.
+  two motors, not on which one turned first (see README.md). Both motors
+  therefore turn at the same time: the roll move is sent as soon as the pitch
+  move is accepted (--sequential: one after the other). By default, the poses
+  are also reordered to shorten the run.
 - Pitch stays within [-90, 90] degrees and roll within [-180, 180] degrees at
   all times: the motors go straight from one pose to the next, never around,
   so that the cables do not wind up.
@@ -298,8 +300,9 @@ def main(argv=None):
                         help="wait after #EN, in s (default: 0.5)")
     parser.add_argument("--order", choices=["optimized", "fibonacci"], default="optimized",
                         help="order of the poses (default: optimized, the shortest run found)")
-    parser.add_argument("--simultaneous", action="store_true",
-                        help="move both motors at the same time (only if the STM32 allows it)")
+    parser.add_argument("--sequential", action="store_true",
+                        help="turn the pitch, then the roll, instead of both at the same time "
+                             "(if the STM32 cannot turn both motors at once)")
     parser.add_argument("--keep-enabled", action="store_true",
                         help=f"do not send #DIS{DEVICE} at the end")
     parser.add_argument("-o", "--output", default="sequence.txt",
@@ -311,7 +314,7 @@ def main(argv=None):
         parser.error("n must be at least 1")
 
     timing = Timing(args.speed, args.hold, args.settle, args.margin, args.margin_fraction,
-                    args.simultaneous)
+                    simultaneous=not args.sequential)
     poses = poses_on_grid(generate_pitch_roll_poses(args.n))
     order = (optimize_order(poses, timing) if args.order == "optimized"
              else list(range(len(poses))))

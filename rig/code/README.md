@@ -64,9 +64,9 @@ Motor 1 has a horizontal shaft and turns the pitch, within [−90, 90] degrees o
 
 $$\mathbf{g}_\text{IMU} = \big(R_y(\alpha)R_x(\beta)\big)^T \mathbf{g}_\text{up} = R_x(-\beta)\,R_y(-\alpha)\,(0, 0, 1)^T,$$
 
-the formula of the math framework ($`R_x(\phi)R_y(\theta)\mathbf{v}_0`$), with θ and φ the motor angles up to their sign (set by `POSITIVE_DIRECTION`, see section 4). The order of the matrices reflects the order of the motors along the mechanical chain, not the order of the moves. Only the path between two poses depends on the order of the moves, and nothing is measured during the moves. The sequence turns the pitch first, then the roll. With `--simultaneous`, both motors turn at the same time, which is faster, if the STM32 allows it (to check, see section 4).
+the formula of the math framework ($`R_x(\phi)R_y(\theta)\mathbf{v}_0`$), with θ and φ the motor angles up to their sign (set by `POSITIVE_DIRECTION`, see section 4). The order of the matrices reflects the order of the motors along the mechanical chain, not the order of the moves. Only the path between two poses depends on the order of the moves, and nothing is measured during the moves. Both motors therefore turn at the same time: the roll move (`#MOVESTEPS2…`) is sent as soon as the pitch move (`#MOVESTEPS1…`) is answered `#OK`, and the wait after it covers the longer of the two moves. With `--sequential`, the pitch turns first, then the roll, for an STM32 that cannot turn both motors at once (to check, see section 4).
 
-**Order of the poses.** The motors go straight from one pose to the next, never via home, so pitch and roll never leave their ranges. By default (`--order optimized`), the poses are reordered to shorten the moves: nearest neighbour, then 2-opt. For 50 poses at 800 microsteps/s, the moves then take about 1 min instead of 2.5 min in the order of the Fibonacci sphere (`--order fibonacci`). At pitch ±90 degrees, the roll axis is vertical and any roll gives the same pose, so the roll does not move.
+**Order of the poses.** The motors go straight from one pose to the next, never via home, so pitch and roll never leave their ranges, even when they turn at the same time. By default (`--order optimized`), the poses are reordered to shorten the moves: nearest neighbour, then 2-opt. At pitch ±90 degrees, the roll axis is vertical and any roll gives the same pose, so the roll does not move.
 
 **Waits.** Since `#OK` comes as soon as a command is accepted, the wait after a move is its predicted duration, steps × 16 / speed, plus a margin (`--margin`, 0.3 s by default, and `--margin-fraction`, 5% of the move), in case the motors ramp their speed up and down. After the last move to a pose come a settling time (`--settle`, 1 s) and the hold (`--hold`).
 
@@ -80,7 +80,7 @@ the formula of the math framework ($`R_x(\phi)R_y(\theta)\mathbf{v}_0`$), with �
    - `#MOVESTEPS1117` (pitch +30.6 degrees): the accelerometer should read x ≈ +0.51 g. If it reads −0.51 g, change `POSITIVE_DIRECTION[PITCH_MOTOR]` to 2.
    - back home, then `#MOVESTEPS2117` (roll +30.6 degrees): y ≈ −0.51 g. If +0.51 g, change `POSITIVE_DIRECTION[ROLL_MOTOR]` to 2.
 2. **Timing.** Watch a run with long moves: each move should end before the next command. If not, increase `--margin`.
-3. **Commands during a move.** What does the STM32 do with a `#MOVESTEPS` for a motor that is still turning (rejects it, queues it, or replaces the current move)? And can both motors turn at the same time? Only then use `--simultaneous`.
+3. **Both motors at once.** The sequences turn both motors at the same time: check that the STM32 does (otherwise, generate them with `--sequential`). And what does it do with a `#MOVESTEPS` for a motor that is still turning (rejects it, queues it, or replaces the current move)? The waits are meant to avoid it, with their margin.
 
 ---
 

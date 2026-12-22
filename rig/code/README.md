@@ -9,7 +9,8 @@ Python scripts that drive the two-motor rig: an STM32 board runs a TCP server an
 | `make_sequence.py` | Generates the sequence file of a calibration run, and the table of its poses. |
 | `stm32_simulator.py` | A simulated STM32, to test sequences without the rig. |
 | `test_rig.py` | Tests, with the simulator. |
-| `sequence.txt`, `sequence_poses.csv` | An example: 6 poses, held 10 s each. |
+| `example_sequence.txt`, `example_sequence_poses.csv` | An example made by `make_sequence.py`: 6 poses, held 10 s each. |
+| `sequence.txt` | A short test sequence written by hand. `make_sequence.py` writes over it unless given another name (`-o`). |
 | `network_config.txt` | Network settings of the PC and of the STM32. |
 
 `stm32_client.py`, `stm32_sequence.py` and `stm32_simulator.py` need only Python 3.8 or later. `make_sequence.py` and the tests also need NumPy and `imu_analysis` (the Python package of this repository); if `imu_analysis` is not installed, they import it from this repository.

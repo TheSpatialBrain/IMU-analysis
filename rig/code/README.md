@@ -1,5 +1,7 @@
 # Control code of the two-motor rig
 
+**New to the rig? Start with [`HOWTO.md`](HOWTO.md)**, a step-by-step guide from a new PC to a calibration run.
+
 Python scripts that drive the two-motor rig: an STM32 board runs a TCP server and controls the two stepper motors; the PC sends it commands. The rig brings the IMU to static poses spread over the sphere, for the calibration described in [`docs/1_math_framework.md`](../../docs/1_math_framework.md).
 
 | File | What it does |
@@ -9,6 +11,7 @@ Python scripts that drive the two-motor rig: an STM32 board runs a TCP server an
 | `make_sequence.py` | Generates the sequence file of a calibration run, and the table of its poses. |
 | `stm32_simulator.py` | A simulated STM32, to test sequences without the rig. |
 | `stm32_network.py` | Switches the Ethernet adapter of the PC to the STM32 network and back, and diagnoses the connection. |
+| `HOWTO.md` | Step-by-step guide: network, one-time checks, a calibration run, troubleshooting. |
 | `test_rig.py`, `test_network.py` | Tests, with the simulator and with fake system commands. |
 | `example_sequence.txt`, `example_sequence_poses.csv` | An example made by `make_sequence.py`: 6 poses, held 10 s each. |
 | `sequence.txt` | A short test sequence written by hand. `make_sequence.py` writes over it unless given another name (`-o`). |
@@ -73,7 +76,7 @@ Motor 1 has a horizontal shaft and turns the pitch, within [−90, 90] degrees o
 ### Finding the poses in the IMU recording
 
 `sequence_poses.csv` has one row per pose, in the order of the run:
-- the target direction (`target_x`, `target_y`, `target_z`) and the direction actually reached, after rounding the angles to whole steps (`gravity_x`, `gravity_y`, `gravity_z`: the expected accelerometer reading, in g), with the angle between them (`error_deg`, below 1 degree);
+- the target direction (`target_x`, `target_y`, `target_z`) and the direction actually reached, after rounding the angles to whole steps (`gravity_x`, `gravity_y`, `gravity_z`: the expected accelerometer reading, in g), with the angle between them (`error_deg`: at most about 1.3 degrees, half a step on each axis);
 - the angles (`pitch_deg`, `roll_deg`) and the predicted start and end of the hold (`hold_start_s`, `hold_end_s`), in seconds from the first command.
 
 `run.csv` gives the clock time at which each command was sent. The holds are the still periods of the recording: `find_blocks()` of `imu_analysis` finds them, as for the offsets (`compute_offsets()`, walkthrough 3 of this repository); the predicted times tell which pose each one is.

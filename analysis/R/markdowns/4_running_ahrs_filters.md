@@ -11,7 +11,7 @@ This walkthrough shows how to:
 5. get the gravitational and non-gravitational components of the acceleration;
 6. compare the two filters.
 
-The example recording comes from [DISSeCT](https://github.com/TheSpatialBrain/DISSeCT) (Fayat et al., PLoS Biology, 2025): the first 10 minutes of a recording of an IMU on the head of a rat, at 300 Hz. It is the same file, and the same steps, as in the Python notebook `analysis/python/notebooks/4_running_ahrs_filters.ipynb`; both give the same results.
+The example recording comes from DISSeCT (Fayat et al., PLoS Biology, 2025; [R](https://github.com/TheSpatialBrain/DISSeCT-imu-R) and [Python](https://github.com/TheSpatialBrain/DISSeCT-imu-python) implementations): the first 10 minutes of a recording of an IMU on the head of a rat, at 300 Hz. It is the same file, and the same steps, as in the Python notebook `analysis/python/notebooks/4_running_ahrs_filters.ipynb`; both give the same results.
 
 ---
 

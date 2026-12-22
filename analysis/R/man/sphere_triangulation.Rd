@@ -35,7 +35,7 @@ vector of length 3. Zero or non-finite vectors are ignored (face
 \item{density}{Logical (default \code{FALSE}). Return a probability
 density per steradian instead of counts: counts divided by the face area
 and the number of directions, so that \code{sum(density * tri$face_areas)
-  == 1}. The faces have nearly equal areas, but not exactly: use the
+== 1}. The faces have nearly equal areas, but not exactly: use the
 density to compare faces.}
 }
 \value{

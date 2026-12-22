@@ -70,9 +70,15 @@ def angles_from_target(p: Sequence[float], tol: float = 1e-12) -> tuple[float, f
 
 # Target poses distribution ----
 
-def fibonacci_sphere(n: int) -> np.ndarray:
+def fibonacci_sphere(n: int, include_poles: bool = True) -> np.ndarray:
     """Generate N approximately evenly-distributed points on the unit sphere
     using a Fibonacci spiral lattice. Returns an (n, 3) array with columns (x, y, z).
+
+    With ``include_poles=True`` (default), the first and last points are the
+    poles ``(0, 0, 1)`` and ``(0, 0, -1)``. With ``include_poles=False``, the
+    heights are offset by half a step (``z`` from ``1 - 1/n`` to ``-1 + 1/n``),
+    so that no point lies on a pole: used by `SphereTriangulation`, as the
+    south pole cannot be drawn on a sphere map.
     """
     if isinstance(n, bool) or not isinstance(n, (int, np.integer)) or n < 1:
         raise ValueError("`n` must be a positive integer.")
@@ -84,7 +90,10 @@ def fibonacci_sphere(n: int) -> np.ndarray:
     golden_angle = math.pi * (3.0 - math.sqrt(5.0))
     idx = np.arange(n_int, dtype=float)
 
-    z = 1.0 - 2.0 * idx / (n_int - 1)
+    if include_poles:
+        z = 1.0 - 2.0 * idx / (n_int - 1)
+    else:
+        z = 1.0 - (2.0 * idx + 1.0) / n_int
     radius_xy = np.sqrt(np.maximum(0.0, 1.0 - z ** 2))
     azim = golden_angle * idx
 

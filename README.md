@@ -24,7 +24,9 @@ The analysis code exists twice, with the same functions and defaults:
 | Installation | [Python README](analysis/python/README.md) | [R README](analysis/R/README.md) |
 | Tests | `uv run pytest` | `testthat::test_local()` |
 
-The main functions are the same in both packages: `load_imu()` (read a recording), `generate_pitch_roll_poses()` (calibration poses), `compute_offsets()` and `subtract_offsets()` (gyroscope and accelerometer offsets), `interpolate_saturated()` (saturated samples), and `madgwick()`, `mahony()`, `ekf()` with `gravity_in_sensor_frame()` (AHRS filters). The two packages give the same results: their AHRS filters are tested against the same reference outputs and agree to floating-point precision, and their offsets agree to about four decimal places (the immobility detection uses slightly different density estimates in R and Python).
+The main functions are the same in both packages: `load_imu()` (read a recording), `generate_pitch_roll_poses()` (calibration poses), `compute_offsets()` and `subtract_offsets()` (gyroscope and accelerometer offsets), `interpolate_saturated()` (saturated samples), and `madgwick()`, `mahony()`, `ekf()` with `gravity_in_sensor_frame()` (AHRS filters), and `plot_imu()` / `plot_imu_dg()` (signals and AHRS outputs). The two packages give the same results: their AHRS filters are tested against the same reference outputs and agree to floating-point precision, and their offsets agree to about four decimal places (the immobility detection uses slightly different density estimates in R and Python).
+
+The Python package also plots 3D directions (head tilt, heading) on the sphere: sphere maps, spherical histograms and 3D views (`imu_analysis.sphere`, `imu_analysis.sphere_plotting`, notebook 5), adapted from [angle_visualization](https://github.com/rfayat/angle_visualization). An R version is planned.
 
 The walkthroughs follow the same three steps in both languages:
 
@@ -102,8 +104,11 @@ IMU-analysis/
     │   │   ├── preprocessing.py   # subtract_offsets(), interpolate_saturated()
     │   │   ├── blocks.py          # find_blocks() (contiguous-block detection)
     │   │   ├── ahrs.py            # madgwick(), mahony(), ekf() (Numba)
-    │   │   └── plotting.py        # plot_imu(): IMU signals and AHRS outputs
-    │   ├── notebooks/             # walkthroughs 1-4 (Jupyter)
+    │   │   ├── plotting.py        # plot_imu(): IMU signals and AHRS outputs
+    │   │   ├── sphere.py          # directions on the sphere: map projection, angles, histograms
+    │   │   └── sphere_plotting.py # sphere maps, spherical histograms, 3D plots
+    │   ├── notebooks/             # walkthroughs 1-4, and 5 (orientations on the sphere)
+    │   ├── THIRD_PARTY_LICENSES.md
     │   ├── scripts/               # check_setup.py, make_ahrs_reference.py
     │   └── tests/                 # pytest tests
     └── R/                         # R implementation

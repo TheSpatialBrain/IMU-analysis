@@ -10,7 +10,7 @@ Tools to calibrate and analyse data from inertial measurement units (IMUs; accel
 - **Example dataset:** a calibration recording of an MPU9250 IMU (300 Hz, about 5.5 minutes) used throughout the walkthroughs and tests.
 - **Documentation:** the mathematical framework and step-by-step guides, from acquiring a calibration recording to computing offsets.
 
-## Two parallel implementations: R and Python
+## 1. Two parallel implementations: R and Python
 
 The analysis code exists twice, with the same functions and defaults:
 
@@ -31,14 +31,17 @@ The walkthroughs follow the same three steps in both languages:
 1. Generating pitch-roll angle pairs for the calibration poses.
 2. Loading IMU data.
 3. Computing offsets.
+4. Running AHRS filters.
 
-## Getting started
+## 2. Getting started
+
+### 2.1 Run code in this repository
 
 1. Download the repository: on the [GitHub page](https://github.com/TheSpatialBrain/IMU-analysis), click **<> Code** > **Download ZIP** and extract it (or clone it with Git).
 2. Choose a language and follow its installation guide: [Python](analysis/python/README.md) or [R](analysis/R/README.md).
-3. Read the documentation in [`docs/`](docs) and work through the notebooks (Python) or markdowns (R) in order.
+3. Read the documentation in [`docs/`](docs) and work through the [notebooks](analysis/python/notebooks) (Python) or [markdowns](analysis/R/markdowns) (R) in order.
 
-### Using the packages in your own projects
+### 2.2 Using the packages in your own projects
 
 Neither package is on PyPI or CRAN: install them from this GitHub repository into your own project. You do not need to download the repository for that.
 
@@ -53,7 +56,19 @@ Neither package is on PyPI or CRAN: install them from this GitHub repository int
   ```
   Then `library(imuAnalysis)`. For `remotes`, `renv`, pinning a version or updating, see [section 7 of the R guide](analysis/R/README.md#7-using-imuanalysis-in-your-own-r-project).
 
-## Repository organization
+## 3. Documentation
+
+- [IMU acquisition systems and suppliers for rodents](docs/0_IMU_systems_availability.md)
+- [Two-axis IMU calibration: mathematical framework](docs/1_math_framework.md)
+- [Generating an IMU calibration recording for offset computation](docs/2_acquiring_IMU_calibration_data.md)
+- [Reading IMU data](docs/3_reading_IMU_data.md)
+- [Computing offsets](docs/4_computing_offsets.md)
+- [Estimating tilt](docs/5_tilt_estimation.md)
+
+The functions are also documented in the packages themselves: Python docstrings (e.g. `help(imu_analysis.compute_offsets)`) and R help pages (e.g. `?compute_offsets`).
+
+
+## 4. Repository organization
 
 ```
 IMU-analysis/
@@ -110,16 +125,6 @@ IMU-analysis/
         └── dev/sync_project.R     # maintainer script (documentation, renv)
 ```
 
-## Documentation
-
-- [IMU acquisition systems and suppliers for rodents](docs/0_IMU_systems_availability.md)
-- [Two-axis IMU calibration: mathematical framework](docs/1_math_framework.md)
-- [Generating an IMU calibration recording for offset computation](docs/2_acquiring_IMU_calibration_data.md)
-- [Reading IMU data](docs/3_reading_IMU_data.md)
-- [Computing offsets](docs/4_computing_offsets.md)
-
-The functions are also documented in the packages themselves: Python docstrings (e.g. `help(imu_analysis.compute_offsets)`) and R help pages (e.g. `?compute_offsets`).
-
-## License
+## 5. License
 
 This repository is released under the [MIT License](LICENSE); the rig's CAD files ([`rig/LICENSE`](rig/LICENSE)) and the R package ([`analysis/R/LICENSE.md`](analysis/R/LICENSE.md)) are MIT-licensed too. The AHRS filters are derived from the [`ahrs`](https://github.com/Mayitzin/ahrs) package by Mario García (MIT License); its license notice is included in `analysis/python/src/imu_analysis/ahrs.py` and `analysis/R/src/ahrs.cpp`.

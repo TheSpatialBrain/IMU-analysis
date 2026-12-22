@@ -60,8 +60,8 @@ except with the Mahony filter, which estimates them. Default
 \item{filter_type}{Attitude filter used when \code{apply_filter = TRUE}:
 \code{"ekf"} (default), \code{"madgwick"} or \code{"mahony"}, with the
 settings of the walkthroughs: \code{ekf(frame = "NED", var_acc = 2e-3,
-  var_gyr = 0.75)}, \code{madgwick(gain = 0.033)}, \code{mahony(k_P = 1,
-  k_I = 0.3)}. For other settings, run the filter yourself on the output of
+var_gyr = 0.75)}, \code{madgwick(gain = 0.033)}, \code{mahony(k_P = 1,
+k_I = 0.3)}. For other settings, run the filter yourself on the output of
 \code{load_imu()} (see walkthrough 4).}
 }
 \value{

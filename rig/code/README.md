@@ -8,16 +8,38 @@ Python scripts that drive the two-motor rig: an STM32 board runs a TCP server an
 | `stm32_sequence.py` | Runs a sequence file: commands and waits, with a safe stop if something goes wrong. |
 | `make_sequence.py` | Generates the sequence file of a calibration run, and the table of its poses. |
 | `stm32_simulator.py` | A simulated STM32, to test sequences without the rig. |
-| `test_rig.py` | Tests, with the simulator. |
+| `stm32_network.py` | Switches the Ethernet adapter of the PC to the STM32 network and back, and diagnoses the connection. |
+| `test_rig.py`, `test_network.py` | Tests, with the simulator and with fake system commands. |
 | `example_sequence.txt`, `example_sequence_poses.csv` | An example made by `make_sequence.py`: 6 poses, held 10 s each. |
 | `sequence.txt` | A short test sequence written by hand. `make_sequence.py` writes over it unless given another name (`-o`). |
 | `network_config.txt` | Network settings of the PC and of the STM32. |
 
-`stm32_client.py`, `stm32_sequence.py` and `stm32_simulator.py` need only Python 3.8 or later. `make_sequence.py` and the tests also need NumPy and `imu_analysis` (the Python package of this repository); if `imu_analysis` is not installed, they import it from this repository.
+`stm32_client.py`, `stm32_sequence.py`, `stm32_network.py` and `stm32_simulator.py` need only Python 3.8 or later. `make_sequence.py` and the tests also need NumPy and `imu_analysis` (the Python package of this repository); if `imu_analysis` is not installed, they import it from this repository.
 
 ---
 
-## 1. The commands of the rig
+## 1. Network
+
+The STM32 is connected to the PC by a direct Ethernet cable. Its network is set in `network_config.txt`: the PC at 192.168.1.100 (mask 255.255.255.0), the STM32 at 192.168.1.113, port 1977. `stm32_network.py` sets the Ethernet adapter of the PC for it, and puts its previous settings back, to use the same port on another network:
+
+```bash
+python stm32_network.py list      # the network adapters of the PC
+python stm32_network.py apply     # save the settings of the Ethernet adapter, set the STM32 ones
+python stm32_network.py check     # can the PC reach the STM32?
+python stm32_network.py restore   # put the saved settings back
+```
+
+- **Administrator rights.** `apply` and `restore` change a network adapter, which needs administrator rights. On Windows, a window asks for them (UAC) and shows the result. On Linux, if NetworkManager refuses, run them with `sudo`.
+- **Which adapter.** The script changes only a wired adapter, never the Wi-Fi. With one wired adapter, it uses it; with several, name it: `apply --adapter "Ethernet 2"` (names as given by `list`).
+- **The settings.** The address and mask of `network_config.txt`, with no gateway and no DNS server. The gateway and DNS servers listed in `network_config.txt` are not set: a direct cable leads nowhere else, and a gateway on it could take the internet traffic away from the Wi-Fi.
+- **Saved settings.** `apply` saves the previous settings once (in `%LOCALAPPDATA%\stm32_rig` on Windows, `~/.local/state/stm32_rig` on Linux); applying again keeps them. `restore` puts them back and deletes the saved copy.
+- **`check`** changes nothing and needs no administrator rights. It shows which adapter is on the STM32 network and which one the traffic to the STM32 takes, then opens a TCP connection to the STM32, and says what is wrong if it fails. It cannot connect while another program, such as `stm32_sequence.py`, is connected to the STM32.
+
+On Windows, the script uses the PowerShell commands of Windows (`New-NetIPAddress`, ...); on Linux, NetworkManager (`nmcli`), with a connection profile named `stm32-rig`.
+
+---
+
+## 2. The commands of the rig
 
 The STM32 answers `#OK` as soon as it **accepts** a command, not when a move is finished.
 
@@ -32,7 +54,7 @@ Motor 1 has a horizontal shaft and turns the pitch, within [−90, 90] degrees o
 
 ---
 
-## 2. A calibration run
+## 3. A calibration run
 
 1. **Generate the sequence**: for example 50 poses, held 10 s each, at 800 microsteps/s (a quarter of a turn per second):
    ```bash
@@ -40,8 +62,9 @@ Motor 1 has a horizontal shaft and turns the pitch, within [−90, 90] degrees o
    ```
    This writes `sequence.txt` and `sequence_poses.csv`, and prints the predicted duration (about 10 minutes here). `python make_sequence.py --help` lists the other options.
 2. **Test it with the simulator** (optional, takes as long as the run): in a first terminal, `python stm32_simulator.py`; in a second one, `python stm32_sequence.py sequence.txt --host 127.0.0.1`. The simulator prints a warning if a command reaches a motor that is still turning, or if an angle goes beyond its limits.
-3. **Put the rig at home**: pitch 0, roll 0, IMU upright. The motors have no position sensor: every run must start at home, and ends there.
-4. **Start the IMU recording, then run the sequence**, keeping a log of the commands:
+3. **Connect to the STM32**: `python stm32_network.py apply` once (section 1), then `python stm32_network.py check`.
+4. **Put the rig at home**: pitch 0, roll 0, IMU upright. The motors have no position sensor: every run must start at home, and ends there.
+5. **Start the IMU recording, then run the sequence**, keeping a log of the commands:
    ```bash
    python stm32_sequence.py sequence.txt --log run.csv
    ```
@@ -57,7 +80,7 @@ Motor 1 has a horizontal shaft and turns the pitch, within [−90, 90] degrees o
 
 ---
 
-## 3. How the sequence is built
+## 4. How the sequence is built
 
 **Poses.** `generate_pitch_roll_poses()` of `imu_analysis` spreads the poses over the sphere (Fibonacci sphere) and gives the pitch θ and roll φ of each. The angles are rounded to whole steps (1.8 degrees), and the positions of the motors are counted in steps, so that rounding errors do not add up.
 
@@ -65,7 +88,7 @@ Motor 1 has a horizontal shaft and turns the pitch, within [−90, 90] degrees o
 
 $$\mathbf{g}_\text{IMU} = \big(R_y(\alpha)R_x(\beta)\big)^T \mathbf{g}_\text{up} = R_x(-\beta)\,R_y(-\alpha)\,(0, 0, 1)^T,$$
 
-the formula of the math framework ($`R_x(\phi)R_y(\theta)\mathbf{v}_0`$), with θ and φ the motor angles up to their sign (set by `POSITIVE_DIRECTION`, see section 4). The order of the matrices reflects the order of the motors along the mechanical chain, not the order of the moves. Only the path between two poses depends on the order of the moves, and nothing is measured during the moves. Both motors therefore turn at the same time: the roll move (`#MOVESTEPS2…`) is sent as soon as the pitch move (`#MOVESTEPS1…`) is answered `#OK`, and the wait after it covers the longer of the two moves. With `--sequential`, the pitch turns first, then the roll, for an STM32 that cannot turn both motors at once (to check, see section 4).
+the formula of the math framework ($`R_x(\phi)R_y(\theta)\mathbf{v}_0`$), with θ and φ the motor angles up to their sign (set by `POSITIVE_DIRECTION`, see section 5). The order of the matrices reflects the order of the motors along the mechanical chain, not the order of the moves. Only the path between two poses depends on the order of the moves, and nothing is measured during the moves. Both motors therefore turn at the same time: the roll move (`#MOVESTEPS2…`) is sent as soon as the pitch move (`#MOVESTEPS1…`) is answered `#OK`, and the wait after it covers the longer of the two moves. With `--sequential`, the pitch turns first, then the roll, for an STM32 that cannot turn both motors at once (to check, see section 5).
 
 **Order of the poses.** The motors go straight from one pose to the next, never via home, so pitch and roll never leave their ranges, even when they turn at the same time. By default (`--order optimized`), the poses are reordered to shorten the moves: nearest neighbour, then 2-opt. At pitch ±90 degrees, the roll axis is vertical and any roll gives the same pose, so the roll does not move.
 
@@ -75,7 +98,7 @@ the formula of the math framework ($`R_x(\phi)R_y(\theta)\mathbf{v}_0`$), with �
 
 ---
 
-## 4. Checks to make once on the rig
+## 5. Checks to make once on the rig
 
 1. **Directions.** `POSITIVE_DIRECTION` in `make_sequence.py` gives the direction argument of `#MOVESTEPS` that increases the pitch and the roll of the math framework. With the IMU recording, from home:
    - `#MOVESTEPS1117` (pitch +30.6 degrees): the accelerometer should read x ≈ +0.51 g. If it reads −0.51 g, change `POSITIVE_DIRECTION[PITCH_MOTOR]` to 2.
@@ -85,12 +108,12 @@ the formula of the math framework ($`R_x(\phi)R_y(\theta)\mathbf{v}_0`$), with �
 
 ---
 
-## 5. Tests
+## 6. Tests
 
 From this folder:
 
 ```bash
-python -m unittest test_rig
+python -m unittest test_rig test_network
 ```
 
-The tests check the poses against `imu_analysis`, the sequence files, and runs with the simulator (no rig needed).
+The tests check the poses against `imu_analysis`, the sequence files, runs with the simulator (no rig needed), and the network commands with fake system commands (nothing on the PC is changed).

@@ -4,10 +4,16 @@
 \alias{fibonacci_sphere}
 \title{Evenly Spread Points on the Unit Sphere (Fibonacci Lattice)}
 \usage{
-fibonacci_sphere(n)
+fibonacci_sphere(n, include_poles = TRUE)
 }
 \arguments{
 \item{n}{Positive integer. Number of points (calibration poses).}
+
+\item{include_poles}{Logical (default \code{TRUE}). With \code{FALSE}, the
+heights are offset by half a step (\eqn{z} from \eqn{1 - 1/n} to
+\eqn{-1 + 1/n}), so that no point lies on a pole: used by
+\code{sphere_triangulation()}, as the south pole cannot be drawn on a
+sphere map.}
 }
 \value{
 Numeric matrix with \code{n} rows (named \code{"pose_1"},
@@ -21,8 +27,10 @@ north pole \eqn{(0, 0, 1)} and the last the south pole \eqn{(0, 0, -1)};
 }
 \examples{
 fibonacci_sphere(5)
+fibonacci_sphere(5, include_poles = FALSE)
 
 }
 \seealso{
-\code{generate_pitch_roll_poses()}, \code{plot_fibonacci_sphere()}
+\code{generate_pitch_roll_poses()}, \code{plot_fibonacci_sphere()},
+\code{sphere_triangulation()}
 }

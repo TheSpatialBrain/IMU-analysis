@@ -1,6 +1,6 @@
-<img src="pictures/logo.png" alt="IMU-analysis logo" align="right" height="250">
-
 # IMU-analysis
+
+<img src="pictures/logo.png" alt="IMU-analysis logo" align="right" height="150">
 
 Tools to calibrate and analyse data from inertial measurement units (IMUs; accelerometer, gyroscope and magnetometer). The repository covers:
 

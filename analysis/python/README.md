@@ -90,10 +90,13 @@ analysis/python/
 │   ├── preprocessing.py      # subtract_offsets(), interpolate_saturated()
 │   ├── blocks.py             # find_blocks() (contiguous-block detection)
 │   ├── ahrs.py               # madgwick(), mahony(), ekf() attitude filters (Numba)
-│   └── plotting.py           # plot_imu(): IMU signals and AHRS outputs
+│   ├── plotting.py           # plot_imu(): IMU signals and AHRS outputs
+│   ├── sphere.py             # directions on the sphere: map projection, angles, histograms
+│   └── sphere_plotting.py    # sphere maps, spherical histograms, 3D plots
 ├── notebooks/                # workshop notebooks (use `import imu_analysis`)
 ├── scripts/check_setup.py    # environment check (section 5)
-└── tests/                    # run with `uv run pytest`
+├── tests/                    # run with `uv run pytest`
+└── THIRD_PARTY_LICENSES.md   # licenses of adapted code (angle_visualization, DISSeCT)
 ```
 
 ---

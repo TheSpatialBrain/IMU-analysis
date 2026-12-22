@@ -28,12 +28,14 @@ The main functions are the same in both packages: `load_imu()` (read a recording
 
 The Python package also plots 3D directions (head tilt, heading) on the sphere: sphere maps, spherical histograms and 3D views (`imu_analysis.sphere`, `imu_analysis.sphere_plotting`, notebook 5), adapted from [angle_visualization](https://github.com/rfayat/angle_visualization). An R version is planned.
 
-The walkthroughs follow the same three steps in both languages:
+The walkthroughs follow the same four steps in both languages:
 
 1. Generating pitch-roll angle pairs for the calibration poses.
 2. Loading IMU data.
 3. Computing offsets.
 4. Running AHRS filters.
+
+A fifth Python notebook, *Visualizing orientations on the sphere*, shows the sphere maps, spherical histograms and 3D views.
 
 ## 2. Getting started
 

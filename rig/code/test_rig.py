@@ -110,16 +110,37 @@ class TestSequence(unittest.TestCase):
         self.assertEqual(position, {1: 0, 2: 0})
         self.assertEqual(sorted(int(r["pose_index"]) for r in rows), list(range(40)))
 
+    def check_waits(self, path, speed):
+        """Each motor gets its next command only after its move has ended."""
+        steps, _ = load_sequence(path)
+        t, busy_until = 0.0, {1: 0.0, 2: 0.0}
+        for command, wait in steps:
+            if command.startswith("#MOVESTEPS") or command.startswith("#DIS"):
+                motors = [int(command[10])] if command.startswith("#MOVESTEPS") else [1, 2]
+                for motor in motors:
+                    self.assertGreaterEqual(t, busy_until[motor])
+                if command.startswith("#MOVESTEPS"):
+                    busy_until[motors[0]] = t + int(command[12:]) * ms.MICROSTEPS / speed
+            t += wait or 0
+
     def test_waits_cover_the_moves_and_holds(self):
         path, rows = self.generate("20", "--hold", "3", "--speed", "400", "--settle", "1")
-        steps, _ = load_sequence(path)
-        for command, wait in steps:
-            if command.startswith("#MOVESTEPS"):
-                self.assertGreaterEqual(wait, int(command[12:]) * ms.MICROSTEPS / 400)
+        self.check_waits(path, 400)
+        path_sequential, _ = self.generate("20", "--hold", "3", "--speed", "400", "--sequential")
+        self.check_waits(path_sequential, 400)
         for row in rows:
             self.assertAlmostEqual(float(row["hold_end_s"]) - float(row["hold_start_s"]), 3)
         starts = [float(r["hold_start_s"]) for r in rows]
         self.assertEqual(starts, sorted(starts))
+
+    def test_both_motors_turn_at_the_same_time(self):
+        path, _ = self.generate("10", "--hold", "1", "--speed", "800")
+        steps, _ = load_sequence(path)
+        pairs = [(a, b) for a, b in zip(steps, steps[1:])
+                 if a[0].startswith("#MOVESTEPS1") and b[0].startswith("#MOVESTEPS2")]
+        self.assertTrue(pairs)
+        for (pitch, wait), _ in pairs:
+            self.assertEqual(wait, 0)  # the roll move is sent as soon as #OK arrives
 
     def test_optimized_order_is_not_longer(self):
         timing = ms.Timing(800, 10, 1, 0.3, 0.05, False)

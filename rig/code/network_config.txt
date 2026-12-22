@@ -1,0 +1,10 @@
+IPv4
+IP address of client: 192.168.1.100
+Subnet mask: 255.255.255.0
+Gateway: 192.168.1.1
+Preferred DNS: 192.168.1.200
+DNS over HTTPS: Off
+Alternate DNS: 192.168.1.210
+DNS over HTTPS: Off
+The address of the TCP/IP server is: 192.168.1.113
+The port for the TCP/IP connection is 1977

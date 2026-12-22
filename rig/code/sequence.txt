@@ -1,0 +1,10 @@
+; Replace #STOP and the #CMD examples with your own commands.
+safe #STOP
+#EN3
+wait 0
+#MOVESTEPS11200
+wait 2
+#MOVESTEPS12200
+wait 2
+#DIS3
+wait 2

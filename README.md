@@ -1,6 +1,8 @@
+<img src="../pictures/logo.png" alt="Spatial Brain IMU logo" align="right" height="250">
+
 # IMU-analysis
 
-Tools to calibrate and analyse data from inertial measurement units (IMUs; accelerometer, gyroscope and magnetometer), such as head-mounted IMUs in rodents. The repository covers:
+Tools to calibrate and analyse data from inertial measurement units (IMUs; accelerometer, gyroscope and magnetometer). The repository covers:
 
 - **IMU calibration**
   - **Two-motor rig:** CAD files (SolidWorks parts and assemblies, STL files for 3D printing) of a motorized rig that holds the IMU in a sequence of known orientations.

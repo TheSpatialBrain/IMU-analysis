@@ -3,18 +3,23 @@
 
 Each command is sent only after the previous one was answered with #OK.
 The sequence stops at the first #KO, missing answer, lost connection or Ctrl+C,
-and then sends the safe-stop command if the file defines one.
+and then sends the safe-stop commands that the file defines.
 
 Keep this file in the same folder as stm32_client.py.
 
     python stm32_sequence.py sequence.txt
     python stm32_sequence.py sequence.txt --repeat 10
+    python stm32_sequence.py sequence.txt --log run.csv
 
 Sequence file, one item per line:
     #CMD1        a command
     wait 5       seconds between the command above and the one below
-    safe #STOP   command to send if the sequence stops early (once per file)
+    safe #STOP   command to send if the sequence stops early (several lines
+                 allowed: they are sent in the order of the file)
     ; text       a comment (";" because "#" starts a command)
+
+--log writes the time at which each command was sent and its answer (CSV),
+to find the poses in the IMU recording.
 
 All timing comes from the file: a "wait" is required between two commands, and
 after the last one if --repeat is used (it is the gap between two rounds).
@@ -30,6 +35,7 @@ Exit code: 0 = all #OK, 1 = a #KO, 2 = any other error, 130 = Ctrl+C,
 """
 
 import argparse
+import csv
 import math
 import signal
 import sys
@@ -63,13 +69,13 @@ def is_command(text):
 
 
 def load_sequence(path, repeat=1):
-    """Return (steps, safe command or None).
+    """Return (steps, list of safe-stop commands, possibly empty).
 
     Each step is [command, seconds before the next command]. The last one may
     have None instead of a duration if the sequence runs only once.
     """
     steps = []
-    safe = None
+    safe = []
     with open(path, encoding="utf-8-sig") as file:
         for number, line in enumerate(file, 1):
             line = line.strip()
@@ -83,10 +89,10 @@ def load_sequence(path, repeat=1):
                 steps.append([line, None])
             elif words[0].lower() == "safe":
                 command = line[4:].strip()
-                if safe is not None or not is_command(command):
-                    raise ValueError(f"{path}, line {number}: expected one "
-                                     f"'safe #COMMAND' per file: {line!r}")
-                safe = command
+                if not is_command(command):
+                    raise ValueError(f"{path}, line {number}: expected "
+                                     f"'safe #COMMAND': {line!r}")
+                safe.append(command)
             elif (words[0].lower() == "wait" and len(words) == 2
                   and steps and steps[-1][1] is None):
                 try:
@@ -112,8 +118,32 @@ def log(text, end="\n"):
     print(f"{clock}  {text}", end=end, flush=True)
 
 
-def run_sequence(client, steps, repeat=1):
+class RunLog:
+    """CSV of the commands sent: clock time, seconds since the start, answer."""
+
+    def __init__(self, path=None):
+        self.start = time.monotonic()
+        self._file = open(path, "w", newline="", encoding="utf-8") if path else None
+        if self._file:
+            self._writer = csv.writer(self._file)
+            self._writer.writerow(["time", "elapsed_s", "round", "step", "command",
+                                   "answer", "answer_ms"])
+
+    def write(self, sent_at, round_number, step, command, answer, answer_ms):
+        if self._file:
+            clock = datetime.now().isoformat(timespec="milliseconds")
+            self._writer.writerow([clock, f"{sent_at - self.start:.3f}", round_number,
+                                   step, command, answer, f"{answer_ms:.0f}"])
+            self._file.flush()
+
+    def close(self):
+        if self._file:
+            self._file.close()
+
+
+def run_sequence(client, steps, repeat=1, run_log=None):
     """Run all rounds. Return True if every command was answered with #OK."""
+    run_log = run_log or RunLog()
     next_send = time.monotonic()
     for round_number in range(1, repeat + 1):
         if repeat > 1:
@@ -127,6 +157,8 @@ def run_sequence(client, steps, repeat=1):
                 ok = client.command(command)
             except Stm32Error:
                 print("no answer", flush=True)
+                run_log.write(start, round_number, number, command, "none",
+                              (time.monotonic() - start) * 1000)
                 raise
             except KeyboardInterrupt:
                 # Its answer may still arrive: do not let it be mistaken for
@@ -135,37 +167,42 @@ def run_sequence(client, steps, repeat=1):
                 raise
             elapsed = (time.monotonic() - start) * 1000
             print(f"{'#OK' if ok else '#KO'} ({elapsed:.0f} ms)", flush=True)
+            run_log.write(start, round_number, number, command, "#OK" if ok else "#KO", elapsed)
             if not ok:
                 return False
     return True
 
 
-def safe_stop(client, command):
-    """Send the safe command until it is answered with #OK. Return success."""
+def safe_stop(client, commands):
+    """Send each safe command until it is answered with #OK. Return success."""
     # A second Ctrl+C must not interrupt the safe stop.
     previous = signal.signal(signal.SIGINT, signal.SIG_IGN)
     try:
-        for attempt in range(1, SAFE_ATTEMPTS + 1):
-            if attempt > 1:
-                time.sleep(SAFE_PAUSE)
-            try:
-                ok = client.command(command)  # reconnects if needed
-                result = "#OK" if ok else "#KO"
-            except Stm32Error as exc:
-                ok, result = False, str(exc)
-            log(f"SAFE STOP {command} -> {result}")
-            if ok:
-                return True
-        return False
+        all_ok = True
+        for command in commands:
+            for attempt in range(1, SAFE_ATTEMPTS + 1):
+                if attempt > 1:
+                    time.sleep(SAFE_PAUSE)
+                try:
+                    ok = client.command(command)  # reconnects if needed
+                    result = "#OK" if ok else "#KO"
+                except Stm32Error as exc:
+                    ok, result = False, str(exc)
+                log(f"SAFE STOP {command} -> {result}")
+                if ok:
+                    break
+            else:
+                all_ok = False
+        return all_ok
     finally:
         signal.signal(signal.SIGINT, previous)
 
 
-def run_with_safe_stop(client, steps, safe, repeat):
+def run_with_safe_stop(client, steps, safe, repeat, run_log=None):
     """Run the sequence and return the exit code."""
     code = 2
     try:
-        if run_sequence(client, steps, repeat):
+        if run_sequence(client, steps, repeat, run_log):
             code = 0
             print("Sequence complete.")
         else:
@@ -178,7 +215,7 @@ def run_with_safe_stop(client, steps, safe, repeat):
         print("\nSequence interrupted.")
     finally:
         if code != 0:
-            if safe is None:
+            if not safe:
                 print("WARNING: no safe-stop command defined, the STM32 stays "
                       "in its current state.")
             elif not safe_stop(client, safe):
@@ -200,15 +237,21 @@ def main():
     parser.add_argument("--eol", choices=EOLS, default=EOL)
     parser.add_argument("--debug", action="store_true",
                         help="show the exact bytes sent and received")
+    parser.add_argument("--log", metavar="FILE",
+                        help="write the time and answer of each command to FILE (CSV)")
     args = parser.parse_args()
 
     try:
         # The whole file is checked before anything is sent.
         steps, safe = load_sequence(args.file, args.repeat)
-        print(f"Safe stop: {safe or 'NONE (add a line: safe #COMMAND)'}")
-        with Stm32Client(args.host, args.port, args.timeout, args.eol,
-                         args.debug) as client:
-            return run_with_safe_stop(client, steps, safe, args.repeat)
+        print(f"Safe stop: {', '.join(safe) or 'NONE (add a line: safe #COMMAND)'}")
+        run_log = RunLog(args.log)
+        try:
+            with Stm32Client(args.host, args.port, args.timeout, args.eol,
+                             args.debug) as client:
+                return run_with_safe_stop(client, steps, safe, args.repeat, run_log)
+        finally:
+            run_log.close()
     except (OSError, ValueError, Stm32Error) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 2

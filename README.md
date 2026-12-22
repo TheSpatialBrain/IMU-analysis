@@ -1,4 +1,4 @@
-<img src="../pictures/logo.png" alt="Spatial Brain IMU logo" align="right" height="250">
+<img src="pictures/logo.png" alt="IMU-analysis logo" align="right" height="250">
 
 # IMU-analysis
 

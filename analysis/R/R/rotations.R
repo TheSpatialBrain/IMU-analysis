@@ -132,16 +132,23 @@ angles_from_target <- function(p, tol = 1e-12) {
 #' \eqn{z} decreases linearly between them.
 #'
 #' @param n Positive integer. Number of points (calibration poses).
+#' @param include_poles Logical (default \code{TRUE}). With \code{FALSE}, the
+#'   heights are offset by half a step (\eqn{z} from \eqn{1 - 1/n} to
+#'   \eqn{-1 + 1/n}), so that no point lies on a pole: used by
+#'   \code{sphere_triangulation()}, as the south pole cannot be drawn on a
+#'   sphere map.
 #'
 #' @return Numeric matrix with \code{n} rows (named \code{"pose_1"},
 #'   \code{"pose_2"}, ...) and columns \code{x}, \code{y}, \code{z}.
 #'
 #' @examples
 #' fibonacci_sphere(5)
+#' fibonacci_sphere(5, include_poles = FALSE)
 #'
-#' @seealso \code{generate_pitch_roll_poses()}, \code{plot_fibonacci_sphere()}
+#' @seealso \code{generate_pitch_roll_poses()}, \code{plot_fibonacci_sphere()},
+#'   \code{sphere_triangulation()}
 #' @export
-fibonacci_sphere <- function(n) {
+fibonacci_sphere <- function(n, include_poles = TRUE) {
   if (!is.numeric(n) || length(n) != 1 || n < 1) {
     stop("`n` must be a positive integer.")
   }
@@ -154,7 +161,7 @@ fibonacci_sphere <- function(n) {
   golden_angle <- pi * (3 - sqrt(5))
   idx <- seq.int(0L, n - 1L)
   
-  z <- 1 - 2 * idx / (n - 1)
+  z <- if (include_poles) 1 - 2 * idx / (n - 1) else 1 - (2 * idx + 1) / n
   radius_xy <- sqrt(pmax(0, 1 - z^2))
   azim <- golden_angle * idx
   

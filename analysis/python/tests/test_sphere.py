@@ -3,12 +3,15 @@
 Run from `analysis/python`:  uv run pytest
 """
 
+from pathlib import Path
+
 import matplotlib
 
 matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 import pytest
 from matplotlib.collections import LineCollection, PolyCollection
 from scipy.spatial.transform import Rotation
@@ -216,3 +219,28 @@ def test_get_cmap():
     np.testing.assert_allclose(blend(1.0)[:3], 1)
     assert _get_cmap(["red", "blue"])(0.0)[0] == pytest.approx(1)
     assert _get_cmap("viridis").name == "viridis"
+
+
+# Shared reference (scripts/make_sphere_reference.py), also used by the R tests ----
+
+FIXTURES = Path(__file__).resolve().parents[2] / "R" / "tests" / "testthat" / "fixtures"
+
+
+@pytest.mark.skipif(not (FIXTURES / "sphere_reference_faces.csv.gz").is_file(), reason="reference files not found")
+def test_shared_reference(tri):
+    d = pd.read_csv(FIXTURES / "sphere_reference_directions.csv.gz")
+    v = d[["x", "y", "z"]].to_numpy()
+    np.testing.assert_allclose(ia.laea_project(v), d[["map_x", "map_y"]], atol=1e-12)
+    lat, lon = ia.cartesian_to_latitude_longitude(v, degrees=True)
+    np.testing.assert_allclose(lat, d.latitude, atol=1e-10)
+    np.testing.assert_allclose(lon, d.longitude, atol=1e-10)
+    faces_sorted = np.sort(tri.faces, axis=1) + 1
+    np.testing.assert_array_equal(faces_sorted[tri.face_index(v)], d[["face_v1", "face_v2", "face_v3"]])
+    f = pd.read_csv(FIXTURES / "sphere_reference_faces.csv.gz")
+    order = np.lexsort(faces_sorted.T[::-1])
+    np.testing.assert_array_equal(faces_sorted[order], f[["v1", "v2", "v3"]])
+    np.testing.assert_allclose(tri.face_areas[order], f.area, atol=1e-12)
+    h = pd.read_csv(FIXTURES / "sphere_reference_heading.csv.gz")
+    Q = h[["qw", "qx", "qy", "qz"]].to_numpy()
+    np.testing.assert_allclose(ia.heading_vector(Q), h[["hx", "hy", "hz"]], atol=1e-12)
+    np.testing.assert_allclose(ia.heading_vector(Q, first_sample_azimuth_zero=True), h[["h0x", "h0y", "h0z"]], atol=1e-12)

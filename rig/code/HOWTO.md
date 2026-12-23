@@ -30,7 +30,7 @@ python stm32_network.py list
 ```
 
 ```
-Ethernet (wired, connected, Intel(R) Ethernet Connection)
+Ethernet (wired, cable connected, Intel(R) Ethernet Connection)
     addresses: 169.254.12.7/16; settings: automatic (DHCP)
 Wi-Fi (wireless, connected, Intel(R) Wi-Fi 6E AX211)
     addresses: 192.168.0.20/24; settings: automatic (DHCP)
@@ -52,7 +52,9 @@ Saved the settings of Ethernet in C:\Users\you\AppData\Local\stm32_rig\network_E
 Ethernet: 192.168.1.100/24, no gateway, no DNS.
 ```
 
-On Linux, if NetworkManager refuses ("Not authorized"), run `sudo python3 stm32_network.py apply`.
+On Linux, if NetworkManager refuses ("Not authorized"), run `sudo python3 stm32_network.py apply`, and later `restore` with `sudo` too (the saved settings are then in root's folder). Adapter names look like `enp57s0u1u1` there: `apply --adapter enp57s0u1u1`.
+
+If `apply` says there is no link on the adapter, check that the cable is in that port and that the board is on, then run `apply` again.
 
 If the PC has several wired adapters, the script asks which one: `python stm32_network.py apply --adapter "Ethernet 2"`, with the name given by `list`.
 

@@ -55,6 +55,17 @@ The STM32 answers `#OK` as soon as it **accepts** a command, not when a move is 
 
 Motor 1 has a horizontal shaft and turns the pitch, within [−90, 90] degrees of home; motor 2, carried by motor 1, turns the roll, within [−180, 180] degrees. These limits keep the cables from winding up.
 
+**Mounting and directions.** Direction 1 turns a motor clockwise, direction 2 counter-clockwise, looking along its shaft. Motor 2 is mounted on the shaft of motor 1 (hub and bracket), its shaft perpendicular to that of motor 1, and the IMU is mounted on motor 2, its x axis along the shaft of motor 2. At home, the IMU is flat (z up, x and y horizontal), the shaft of motor 1 points East and that of motor 2 North. From home:
+
+| Move | Accelerometer | Angle of the math framework |
+|---|---|---|
+| Motor 1, 90 degrees counter-clockwise (`#MOVESTEPS1250`) | x ≈ +1 g | pitch θ = +90 degrees |
+| Motor 1, 90 degrees clockwise (`#MOVESTEPS1150`) | x ≈ −1 g | pitch θ = −90 degrees |
+| Motor 2, 90 degrees counter-clockwise (`#MOVESTEPS2250`) | y ≈ +1 g | roll φ = −90 degrees |
+| Motor 2, 90 degrees clockwise (`#MOVESTEPS2150`) | y ≈ −1 g | roll φ = +90 degrees |
+
+So a positive pitch is motor 1 counter-clockwise, and a positive roll is motor 2 clockwise: `POSITIVE_DIRECTION = {PITCH_MOTOR: 2, ROLL_MOTOR: 1}` in `make_sequence.py`. If the mounting changes, change it there.
+
 ---
 
 ## 3. A calibration run
@@ -87,11 +98,11 @@ Motor 1 has a horizontal shaft and turns the pitch, within [−90, 90] degrees o
 
 **Poses.** `generate_pitch_roll_poses()` of `imu_analysis` spreads the poses over the sphere (Fibonacci sphere) and gives the pitch θ and roll φ of each. The angles are rounded to whole steps (1.8 degrees), and the positions of the motors are counted in steps, so that rounding errors do not add up.
 
-**Order of the two rotations.** Two rotations do not commute in general, but here the order of the moves does not matter. Motor 2 is carried by motor 1, so the orientation of the IMU is always $`R_\text{pitch}(\alpha)\,R_\text{roll}(\beta)`$ for the angles α and β of the two motors, whichever moved first. Gravity in the frame of the IMU is then
+**Order of the two rotations.** Two rotations do not commute in general, but here the order of the moves does not matter. Take the axes of the IMU at home: x along the shaft of motor 2 (North), y to the West, z up; the shaft of motor 1 then points along −y (East). Turning motor 1 counter-clockwise by α and motor 2 counter-clockwise by β gives the orientation $`R = R_y(-\alpha)\,R_x(\beta)`$: motor 2 is carried by motor 1, so its rotation comes second in the product, whichever motor moved first. Gravity in the frame of the IMU is then
 
-$$\mathbf{g}_\text{IMU} = \big(R_y(\alpha)R_x(\beta)\big)^T \mathbf{g}_\text{up} = R_x(-\beta)\,R_y(-\alpha)\,(0, 0, 1)^T,$$
+$$\mathbf{g}_\text{IMU} = R^T (0, 0, 1)^T = R_x(-\beta)\,R_y(\alpha)\,(0, 0, 1)^T,$$
 
-the formula of the math framework ($`R_x(\phi)R_y(\theta)\mathbf{v}_0`$), with θ and φ the motor angles up to their sign (set by `POSITIVE_DIRECTION`, see section 5). The order of the matrices reflects the order of the motors along the mechanical chain, not the order of the moves. Only the path between two poses depends on the order of the moves, and nothing is measured during the moves. Both motors therefore turn at the same time: the roll move (`#MOVESTEPS2…`) is sent as soon as the pitch move (`#MOVESTEPS1…`) is answered `#OK`, and the wait after it covers the longer of the two moves. With `--sequential`, the pitch turns first, then the roll, for an STM32 that cannot turn both motors at once (to check, see section 5).
+the formula of the math framework ($`R_x(\phi)R_y(\theta)\mathbf{v}_0`$) with θ = α and φ = −β, as the readings of section 2 show. The order of the matrices reflects the order of the motors along the mechanical chain, not the order of the moves. Only the path between two poses depends on the order of the moves, and nothing is measured during the moves. Both motors therefore turn at the same time: the roll move (`#MOVESTEPS2…`) is sent as soon as the pitch move (`#MOVESTEPS1…`) is answered `#OK`, and the wait after it covers the longer of the two moves. With `--sequential`, the pitch turns first, then the roll, for an STM32 that cannot turn both motors at once (to check, see section 5).
 
 **Order of the poses.** The motors go straight from one pose to the next, never via home, so pitch and roll never leave their ranges, even when they turn at the same time. By default (`--order optimized`), the poses are reordered to shorten the moves: nearest neighbour, then 2-opt. At pitch ±90 degrees, the roll axis is vertical and any roll gives the same pose, so the roll does not move.
 
@@ -103,9 +114,7 @@ the formula of the math framework ($`R_x(\phi)R_y(\theta)\mathbf{v}_0`$), with �
 
 ## 5. Checks to make once on the rig
 
-1. **Directions.** `POSITIVE_DIRECTION` in `make_sequence.py` gives the direction argument of `#MOVESTEPS` that increases the pitch and the roll of the math framework. With the IMU recording, from home:
-   - `#MOVESTEPS1117` (pitch +30.6 degrees): the accelerometer should read x ≈ +0.51 g. If it reads −0.51 g, change `POSITIVE_DIRECTION[PITCH_MOTOR]` to 2.
-   - back home, then `#MOVESTEPS2117` (roll +30.6 degrees): y ≈ −0.51 g. If +0.51 g, change `POSITIVE_DIRECTION[ROLL_MOTOR]` to 2.
+1. **Directions** (done: see "Mounting and directions" in section 2). To confirm the whole model, signs and order of the rotations, with one pose: from home, pitch and roll +30.6 degrees (`#MOVESTEPS1217` and `#MOVESTEPS2117`) should read x ≈ +0.51 g, y ≈ −0.44 g, z ≈ +0.74 g. With the rotations in the other order, x and y would be swapped (+0.44 and −0.51).
 2. **Timing.** Watch a run with long moves: each move should end before the next command. If not, increase `--margin`.
 3. **Both motors at once.** The sequences turn both motors at the same time: check that the STM32 does (otherwise, generate them with `--sequential`). And what does it do with a `#MOVESTEPS` for a motor that is still turning (rejects it, queues it, or replaces the current move)? The waits are meant to avoid it, with their margin.
 

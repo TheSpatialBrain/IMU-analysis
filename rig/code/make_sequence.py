@@ -31,8 +31,9 @@ How the sequence is built:
   move is its predicted duration (steps x 16 microsteps / speed), plus a
   margin, then a settling time and the hold time.
 
-Python 3.8+ and NumPy; imu_analysis is imported from this repository if it is
-not installed.
+Python 3.8+ and NumPy. The poses come from imu_analysis/rotations.py of this
+repository, which needs nothing else: the rest of imu_analysis need not be
+installed.
 """
 
 import argparse
@@ -61,15 +62,35 @@ ROLL_LIMIT = round(180 / STEP_DEG)
 POSITIVE_DIRECTION = {PITCH_MOTOR: 1, ROLL_MOTOR: 1}
 
 
-def generate_pitch_roll_poses(n):
-    """Poses of imu_analysis, from the installed package or this repository."""
+ROTATIONS_FILE = (Path(__file__).resolve().parents[2] / "analysis" / "python" / "src"
+                  / "imu_analysis" / "rotations.py")
+
+
+def load_rotations():
+    """The module imu_analysis.rotations, which needs only NumPy.
+
+    Loaded from this repository by its file, so that the rest of imu_analysis
+    (attitude filters with Numba, plots, ...) does not have to be installed;
+    from the installed package if this repository's copy is missing.
+    """
     try:
-        from imu_analysis.rotations import generate_pitch_roll_poses as generate
+        import numpy  # noqa: F401
     except ImportError:
-        src = Path(__file__).resolve().parents[2] / "analysis" / "python" / "src"
-        sys.path.insert(0, str(src))
-        from imu_analysis.rotations import generate_pitch_roll_poses as generate
-    return generate(n)
+        raise SystemExit("make_sequence.py needs NumPy: 'sudo apt install python3-numpy' (Linux) "
+                         "or 'pip install numpy'.") from None
+    if ROTATIONS_FILE.exists():
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("imu_analysis_rotations", ROTATIONS_FILE)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+    from imu_analysis import rotations
+    return rotations
+
+
+def generate_pitch_roll_poses(n):
+    """Poses of imu_analysis.rotations.generate_pitch_roll_poses()."""
+    return load_rotations().generate_pitch_roll_poses(n)
 
 
 # Poses on the grid of the motors ----

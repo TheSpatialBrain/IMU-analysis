@@ -2,12 +2,14 @@
 
     python -m unittest test_rig        (from this folder)
 
-Needs NumPy and imu_analysis (installed, or found in this repository).
+Needs NumPy (the poses come from imu_analysis/rotations.py of this repository).
 """
 
 import csv
 import math
 import socket
+import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -55,7 +57,8 @@ def start_simulator(strict=False):
 
 class TestPoses(unittest.TestCase):
     def test_gravity_matches_the_math_framework(self):
-        from imu_analysis.rotations import rot_x, rot_y
+        rotations = ms.load_rotations()
+        rot_x, rot_y = rotations.rot_x, rotations.rot_y
         for pitch, roll in [(0, 0), (10, -30), (-25, 77), (50, 100), (-50, -100)]:
             theta, phi = math.radians(pitch * ms.STEP_DEG), math.radians(roll * ms.STEP_DEG)
             expected = rot_x(phi) @ rot_y(theta) @ np.array([0.0, 0.0, 1.0])
@@ -82,6 +85,15 @@ class TestPoses(unittest.TestCase):
         self.assertEqual(ms.move_command(1, 200), "#MOVESTEPS11200")
         self.assertEqual(ms.move_command(1, -3), "#MOVESTEPS123")
         self.assertEqual(ms.move_command(2, 17), "#MOVESTEPS2117")
+
+
+    def test_poses_need_only_numpy(self):
+        # In a new Python: neither the package imu_analysis nor Numba is imported
+        code = ("import sys, make_sequence as ms; ms.generate_pitch_roll_poses(5); "
+                "print('numba' in sys.modules, 'imu_analysis' in sys.modules)")
+        out = subprocess.run([sys.executable, "-c", code], cwd=Path(__file__).parent,
+                             capture_output=True, text=True, check=True).stdout.split()
+        self.assertEqual(out, ["False", "False"])
 
 
 class TestSequence(unittest.TestCase):

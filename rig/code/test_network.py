@@ -125,7 +125,10 @@ class TestWindows(unittest.TestCase):
         self.assertIn("-InterfaceAlias 'Lab''s cable'", runner.calls[-1])
 
 
-NMCLI_DEVICES = "eth0:ethernet:connected:Wired connection 1\nwlan0:wifi:connected:Home\\: 5G\nlo:loopback:connected (externally):lo\n"
+NMCLI_DEVICES = ("eth0:ethernet:connected:Wired connection 1\nwlan0:wifi:connected:Home\\: 5G\n"
+                 "lo:loopback:connected (externally):lo\n"
+                 "eth1:ethernet:connecting (getting IP configuration):Wired connection 2\n"
+                 "eth2:ethernet:unavailable:--\n")
 IP_ADDR = ("1: lo    inet 127.0.0.1/8 scope host lo\n"
            "2: eth0    inet 10.0.0.12/24 brd 10.0.0.255 scope global eth0\n"
            "3: wlan0    inet 192.168.0.20/24 brd 192.168.0.255 scope global wlan0\n")
@@ -134,7 +137,8 @@ IP_DEFAULT = "default via 10.0.0.1 dev eth0 proto dhcp\ndefault via 192.168.0.1 
 
 class TestLinux(unittest.TestCase):
     def backend(self, profiles="Wired connection 1\nHome\\: 5G\n"):
-        runner = FakeRunner([("device status", NMCLI_DEVICES), ("addr show", IP_ADDR),
+        runner = FakeRunner([("device status", NMCLI_DEVICES), ("ipv4.method", "auto\n"),
+                             ("addr show", IP_ADDR),
                              ("route show default", IP_DEFAULT),
                              ("route get", "192.168.1.113 dev eth0 src 192.168.1.100 uid 1000\n"),
                              ("NAME connection show", profiles)])
@@ -142,8 +146,14 @@ class TestLinux(unittest.TestCase):
 
     def test_adapters_and_route(self):
         backend, _ = self.backend()
-        eth0, wlan0 = backend.adapters()
+        eth0, wlan0, eth1, eth2 = backend.adapters()
         self.assertEqual((eth0.name, eth0.wireless, eth0.connection), ("eth0", False, "Wired connection 1"))
+        self.assertTrue(eth0.dhcp)
+        # a cable to a device without DHCP: NetworkManager keeps "connecting", the link is up
+        self.assertTrue(eth1.up)
+        self.assertFalse(eth2.up)  # no carrier
+        self.assertIsNone(eth2.dhcp)
+        self.assertIn("no cable", eth2.describe())
         self.assertEqual(eth0.addresses, ["10.0.0.12/24"])
         self.assertEqual(eth0.gateways, ["10.0.0.1"])
         self.assertEqual((wlan0.wireless, wlan0.connection), (True, "Home: 5G"))
@@ -222,6 +232,15 @@ class TestCommands(unittest.TestCase):
             net.choose_adapter(a + [net.Adapter("Ethernet 2", False, False, True, [])])
         with self.assertRaisesRegex(net.NetworkError, "no adapter named"):
             net.choose_adapter(a, "eth9")
+
+    def test_apply_warns_only_without_link(self):
+        a = adapters()
+        _, out = self.quiet(net.command_apply, FakeBackend(a), config())
+        self.assertNotIn("No link", out)
+        net.state_file("Ethernet").unlink()
+        a[0].up = False
+        _, out = self.quiet(net.command_apply, FakeBackend(a), config())
+        self.assertIn("No link", out)
 
     def test_apply_saves_once_and_restore_puts_it_back(self):
         backend = FakeBackend(adapters())

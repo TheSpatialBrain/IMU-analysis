@@ -116,7 +116,7 @@ class Adapter:
                  description="", connection=None):
         self.name = name
         self.wireless = wireless
-        self.up = up
+        self.up = up                        # link: cable connected, or Wi-Fi associated
         self.dhcp = dhcp                    # True, False, or None if unknown
         self.addresses = list(addresses)    # "a.b.c.d/prefix"
         self.gateways = list(dict.fromkeys(gateways))
@@ -129,7 +129,10 @@ class Adapter:
 
     def describe(self):
         kind = "wireless" if self.wireless else "wired"
-        state = "connected" if self.up else "not connected"
+        if self.wireless:
+            state = "connected" if self.up else "not connected"
+        else:
+            state = "cable connected" if self.up else "no cable (or device off)"
         mode = {True: "automatic (DHCP)", False: "manual", None: "?"}[self.dhcp]
         lines = [f"{self.name} ({kind}, {state}{', ' + self.description if self.description else ''})",
                  f"    addresses: {', '.join(self.addresses) or 'none'}; settings: {mode}"]
@@ -300,10 +303,28 @@ class LinuxBackend:
             device, kind, state, connection = (split_terse(line) + ["", "", "", ""])[:4]
             if kind not in ("ethernet", "wifi"):
                 continue
-            out.append(Adapter(device, kind == "wifi", state.startswith("connected"), None,
+            connection = connection if connection not in ("", "--") else None
+            if kind == "wifi":
+                up = state.startswith("connected")
+            else:
+                # "unavailable": no carrier (no cable, or the other end is off). A
+                # cable to a device without DHCP leaves "connecting (getting IP
+                # configuration)": the link is there all the same.
+                up = not state.startswith(("unavailable", "unmanaged"))
+            out.append(Adapter(device, kind == "wifi", up, self._dhcp(connection),
                                addresses.get(device, []), gateways.get(device, []),
-                               connection=connection if connection not in ("", "--") else None))
+                               connection=connection))
         return out
+
+    def _dhcp(self, connection):
+        """True if the connection gets its address by DHCP, False if manual."""
+        if connection is None:
+            return None
+        try:
+            method = self.run(["nmcli", "-g", "ipv4.method", "connection", "show", connection]).strip()
+        except NetworkError:
+            return None
+        return {"auto": True, "manual": False}.get(method)
 
     def route(self, server):
         text = self.run(["ip", "-4", "route", "get", str(server)])
@@ -450,8 +471,10 @@ def command_apply(net, config, adapter_name=None):
         print(f"Saved the settings of {adapter.name} in {path}")
     net.apply(adapter, config)
     print(f"{adapter.name}: {config['client']}/{config['prefix']}, no gateway, no DNS.")
-    if not adapter.up:
-        print("The cable is not connected (or the STM32 is off): the settings apply when it is.")
+    after = next((a for a in net.adapters() if a.name == adapter.name), None)
+    if after is None or not after.up:
+        print("No link on this adapter (cable unplugged, or the STM32 off): the settings "
+              "apply when there is one.")
     return 0
 
 

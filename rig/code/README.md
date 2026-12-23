@@ -17,7 +17,7 @@ Python scripts that drive the two-motor rig: an STM32 board runs a TCP server an
 | `sequence.txt` | A short test sequence written by hand. `make_sequence.py` writes over it unless given another name (`-o`). |
 | `network_config.txt` | Network settings of the PC and of the STM32. |
 
-`stm32_client.py`, `stm32_sequence.py`, `stm32_network.py` and `stm32_simulator.py` need only Python 3.8 or later. `make_sequence.py` and the tests also need NumPy and `imu_analysis` (the Python package of this repository); if `imu_analysis` is not installed, they import it from this repository.
+`stm32_client.py`, `stm32_sequence.py`, `stm32_network.py` and `stm32_simulator.py` need only Python 3.8 or later. `make_sequence.py` and the tests also need NumPy: they load `generate_pitch_roll_poses()` from `analysis/python/src/imu_analysis/rotations.py` in this repository, so the rest of `imu_analysis` (attitude filters with Numba, plots) does not need to be installed. On Linux, type `python3` instead of `python`, or run the scripts directly (`./make_sequence.py`).
 
 ---
 

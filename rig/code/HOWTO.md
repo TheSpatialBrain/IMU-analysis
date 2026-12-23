@@ -2,7 +2,7 @@
 
 This guide takes you from a PC that has never talked to the rig to a complete calibration run. [`README.md`](README.md) explains how the scripts work and why.
 
-The commands below are typed in a terminal (for example the terminal of Positron), **in the folder `rig/code`** of this repository. They are the same on Windows and Linux. The example outputs are shortened; your names, addresses and times will differ.
+The commands below are typed in a terminal (for example the terminal of Positron), **in the folder `rig/code`** of this repository. They are written as on Windows. **On Linux, type `python3` instead of `python`** (Ubuntu has no `python` command unless you install it with `sudo apt install python-is-python3`), or run the scripts directly: `./make_sequence.py ...`. The example outputs are shortened; your names, addresses and times will differ.
 
 ---
 
@@ -10,7 +10,7 @@ The commands below are typed in a terminal (for example the terminal of Positron
 
 - The rig: the two motors, the STM32 board, its power supply, and an Ethernet cable from the board to the PC.
 - The IMU on the rig, and whatever you use to record it.
-- Python 3.8 or later, with NumPy (`pip install numpy`) for `make_sequence.py`. The other scripts need nothing else.
+- Python 3.8 or later, with NumPy for `make_sequence.py` (`pip install numpy`, or on Ubuntu `sudo apt install python3-numpy`). The other scripts need nothing else, and the rest of IMU-analysis does not need to be installed.
 - This repository, for example `git clone https://github.com/TheSpatialBrain/IMU-analysis`, then go to `IMU-analysis/rig/code`.
 
 > **Commands with `#` must be in quotes** when typed on the command line, as in `-c "#EN3"`: otherwise, PowerShell and bash read `#` as the start of a comment, and nothing is sent. Inside the prompt of `stm32_client.py` and in sequence files, no quotes are needed.
@@ -231,5 +231,6 @@ As for `apply`, Windows asks for administrator rights. Next time, start again at
 | Nothing sent with `-c #EN3` | `#` read as a comment. | Quotes: `-c "#EN3"`. |
 | `#KO` | Command unknown or malformed. | Check its spelling against [`README.md`](README.md), section 2. |
 | `Sequence stopped: no answer ...` | The board stopped answering. | Motors stopped as far as possible: check the rig, bring it home, check the board, then run again. |
-| `ModuleNotFoundError: No module named 'numpy'` | NumPy missing (only `make_sequence.py` needs it). | `pip install numpy`. |
+| `make_sequence.py needs NumPy` | NumPy missing (only `make_sequence.py` needs it). | `pip install numpy`, or on Ubuntu `sudo apt install python3-numpy`. |
+| `Command 'python' not found` (Linux) | Ubuntu has only `python3`. | Type `python3`, run `./script.py`, or `sudo apt install python-is-python3`. |
 | `python` is not recognized (Windows) | Python is not on the PATH of this terminal. | Use the terminal of Positron, where `python` works. |

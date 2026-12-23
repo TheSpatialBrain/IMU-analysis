@@ -82,9 +82,19 @@ class TestPoses(unittest.TestCase):
             np.testing.assert_allclose(ms.gravity(ms.PITCH_LIMIT, roll), (1, 0, 0), atol=1e-12)
 
     def test_move_commands(self):
-        self.assertEqual(ms.move_command(1, 200), "#MOVESTEPS11200")
-        self.assertEqual(ms.move_command(1, -3), "#MOVESTEPS123")
+        # Pitch +: stepper 1 counter-clockwise (2); roll +: stepper 2 clockwise (1)
+        self.assertEqual(ms.move_command(1, 200), "#MOVESTEPS12200")
+        self.assertEqual(ms.move_command(1, -3), "#MOVESTEPS113")
         self.assertEqual(ms.move_command(2, 17), "#MOVESTEPS2117")
+        self.assertEqual(ms.move_command(2, -17), "#MOVESTEPS2217")
+
+    def test_directions_match_the_measured_readings(self):
+        # Stepper 1 counter-clockwise by 90 degrees: x reads +1 g
+        pitch = 50 if ms.POSITIVE_DIRECTION[1] == 2 else -50
+        np.testing.assert_allclose(ms.gravity(pitch, 0), (1, 0, 0), atol=1e-12)
+        # Stepper 2 counter-clockwise by 90 degrees: y reads +1 g
+        roll = 50 if ms.POSITIVE_DIRECTION[2] == 2 else -50
+        np.testing.assert_allclose(ms.gravity(0, roll), (0, 1, 0), atol=1e-12)
 
 
     def test_poses_need_only_numpy(self):

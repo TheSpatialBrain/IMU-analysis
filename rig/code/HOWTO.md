@@ -95,29 +95,20 @@ PC    > exit
 
 ---
 
-## 2. Once on the rig: which way the motors turn
+## 2. Once on the rig: check the poses
 
-The scripts must know which direction of each motor increases the pitch and the roll. Check it once, with the IMU recording.
+The directions of the motors are set in `make_sequence.py` from the mounting of the rig (see [`README.md`](README.md), section 2): a positive pitch is motor 1 counter-clockwise (`#MOVESTEPS12…`), a positive roll is motor 2 clockwise (`#MOVESTEPS21…`). One pose confirms them, and the order of the two rotations, with the IMU recording:
 
-1. Put the rig at **home**: pitch 0, roll 0, IMU upright.
+1. Put the rig at **home**: pitch 0, roll 0, IMU flat.
 2. Start the IMU recording.
-3. Pitch +30.6 degrees (17 steps), wait a few seconds, then back:
+3. Pitch and roll +30.6 degrees (17 steps each), wait a few seconds, then back home and motors off:
    ```bash
-   python stm32_client.py -c "#EN3" "#STEPSPEED1800" "#MOVESTEPS1117"
-   python stm32_client.py -c "#MOVESTEPS1217"
+   python stm32_client.py -c "#EN3" "#STEPSPEED1800" "#STEPSPEED2800" "#MOVESTEPS1217" "#MOVESTEPS2117"
+   python stm32_client.py -c "#MOVESTEPS1117" "#MOVESTEPS2217" "#DIS3"
    ```
-   During the wait, the accelerometer should read **x ≈ +0.51 g** (and z ≈ +0.86 g).
-4. Roll +30.6 degrees, wait a few seconds, then back, and switch the motors off:
-   ```bash
-   python stm32_client.py -c "#STEPSPEED2800" "#MOVESTEPS2117"
-   python stm32_client.py -c "#MOVESTEPS2217" "#DIS3"
-   ```
-   During the wait, the accelerometer should read **y ≈ −0.51 g**.
-5. If a sign is the other way, open `make_sequence.py` and change, near the top:
-   ```python
-   POSITIVE_DIRECTION = {PITCH_MOTOR: 1, ROLL_MOTOR: 1}
-   ```
-   `1` to `2` for that motor. This is done once, for good.
+4. During the wait, the accelerometer should read **x ≈ +0.51 g, y ≈ −0.44 g, z ≈ +0.74 g**.
+   - x and y swapped (x ≈ +0.44, y ≈ −0.51): the rotations do not compose as expected; tell whoever maintains the code.
+   - x or y with the wrong sign: the mounting differs from the README; change `POSITIVE_DIRECTION` near the top of `make_sequence.py` (`1` to `2` or back for that motor).
 
 ---
 

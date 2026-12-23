@@ -56,10 +56,11 @@ PITCH_LIMIT = round(90 / STEP_DEG)    # in steps, either side of home
 ROLL_LIMIT = round(180 / STEP_DEG)
 
 # Direction argument of MOVESTEPS that increases the pitch (theta) or the roll
-# (phi) of docs/1_math_framework.md. To check once with the IMU recording (see
-# README.md): at pitch +30 degrees, the accelerometer reads x = +0.5 g; at roll
-# +30 degrees, y = -0.5 g. If not, change 1 to 2 for that motor.
-POSITIVE_DIRECTION = {PITCH_MOTOR: 1, ROLL_MOTOR: 1}
+# (phi) of docs/1_math_framework.md, from the mounting (README.md, section 2).
+# Direction 1 is clockwise, 2 counter-clockwise. Pitch +: stepper 1
+# counter-clockwise (the accelerometer x reads +1 g at +90 degrees). Roll +:
+# stepper 2 clockwise (y reads -1 g at +90 degrees).
+POSITIVE_DIRECTION = {PITCH_MOTOR: 2, ROLL_MOTOR: 1}
 
 
 ROTATIONS_FILE = (Path(__file__).resolve().parents[2] / "analysis" / "python" / "src"

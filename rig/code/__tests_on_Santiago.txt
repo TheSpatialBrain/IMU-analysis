@@ -1,0 +1,6 @@
+# Tested on Ubuntu on Santiago:
+
+$ python3 stm32_network.py apply --adapter enp57s0u1u1
+$ python3 stm32_network.py check
+$ python3 make_sequence.py 10 --hold 1 --speed 3000
+$ python stm32_sequence.py sequence.txt

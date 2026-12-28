@@ -16,8 +16,11 @@ How the sequence is built:
 - Angles are rounded to the step of the motors (1.8 degrees: MOVESTEPS takes
   full steps), and positions are tracked in steps, so that rounding errors do
   not add up. The table gives the pose actually reached.
-- The rig has no position sensor: each run must start at the home position
-  (pitch 0, roll 0, IMU upright), and ends there.
+- The rig has no position sensor: each run must start at the home position,
+  and ends there. By default, home is where the arm hangs when the motors are
+  off: the IMU x axis down (pitch -90 degrees, roll 0 of the math framework;
+  the accelerometer reads x = -1 g). With --home flat, it is the IMU flat
+  (pitch 0, roll 0, z up). The poses are the same; only the start differs.
 - The order of the moves does not change the pose: stepper 2 is carried by
   stepper 1, so the orientation of the IMU depends only on the angles of the
   two motors, not on which one turned first (see README.md). Both motors
@@ -52,7 +55,7 @@ STEPS_PER_REV = 200     # full steps per revolution (MOVESTEPS counts full steps
 MICROSTEPS = 16         # microsteps per full step (STEPSPEED is in microsteps/s)
 SPEED_RANGE = (20, 32000)
 STEP_DEG = 360 / STEPS_PER_REV
-PITCH_LIMIT = round(90 / STEP_DEG)    # in steps, either side of home
+PITCH_LIMIT = round(90 / STEP_DEG)    # in steps, either side of the flat position (pitch 0)
 ROLL_LIMIT = round(180 / STEP_DEG)
 
 # Direction argument of MOVESTEPS that increases the pitch (theta) or the roll
@@ -61,6 +64,18 @@ ROLL_LIMIT = round(180 / STEP_DEG)
 # counter-clockwise (the accelerometer x reads +1 g at +90 degrees). Roll +:
 # stepper 2 clockwise (y reads -1 g at +90 degrees).
 POSITIVE_DIRECTION = {PITCH_MOTOR: 2, ROLL_MOTOR: 1}
+
+# Home positions, as (pitch, roll) in steps of the math framework.
+# "hanging": where the arm of stepper 2 settles when the motors are off: IMU x
+# down, y West, z North (pitch -90 degrees); from there, the pitch of the
+# poses is 0 to 180 degrees, counter-clockwise. "flat": IMU flat, x North,
+# y West, z up (pitch 0); from there, the pitch is -90 to 90 degrees.
+HOMES = {"hanging": (-PITCH_LIMIT, 0), "flat": (0, 0)}
+HOME_DESCRIPTIONS = {
+    "hanging": "the arm hanging, motors off: IMU x down (reads -1 g), z North",
+    "flat": "IMU flat: x North, z up (reads +1 g)",
+}
+DEFAULT_HOME = HOMES["hanging"]
 
 
 ROTATIONS_FILE = (Path(__file__).resolve().parents[2] / "analysis" / "python" / "src"
@@ -160,9 +175,9 @@ class Timing:
         return self.move(d_pitch) + self.move(d_roll)
 
 
-def walk(order, poses):
+def walk(order, poses, home=DEFAULT_HOME):
     """Positions in steps along a route from home, through the poses, to home."""
-    pitch, roll = 0, 0
+    pitch, roll = home
     states = []
     for i in order:
         pose = poses[i]
@@ -172,18 +187,18 @@ def walk(order, poses):
     return states
 
 
-def route_time(order, poses, timing):
-    total, pitch, roll = 0.0, 0, 0
-    for _, p, r in walk(order, poses) + [(None, 0, 0)]:
+def route_time(order, poses, timing, home=DEFAULT_HOME):
+    total, (pitch, roll) = 0.0, home
+    for _, p, r in walk(order, poses, home) + [(None, *home)]:
         total += timing.travel(p - pitch, r - roll)
         pitch, roll = p, r
     return total
 
 
-def optimize_order(poses, timing, max_passes=50):
+def optimize_order(poses, timing, home=DEFAULT_HOME, max_passes=50):
     """Shorten the route: nearest neighbour from home, then 2-opt."""
     remaining = set(range(len(poses)))
-    order, pitch, roll = [], 0, 0
+    order, (pitch, roll) = [], home
     while remaining:
         def cost(i):
             pose = poses[i]
@@ -195,13 +210,13 @@ def optimize_order(poses, timing, max_passes=50):
         pitch = poses[best].pitch
         roll = roll if poses[best].roll is None else poses[best].roll
 
-    best_time = route_time(order, poses, timing)
+    best_time = route_time(order, poses, timing, home)
     for _ in range(max_passes):
         improved = False
         for i in range(len(order) - 1):
             for k in range(i + 1, len(order)):
                 candidate = order[:i] + order[i:k + 1][::-1] + order[k + 1:]
-                t = route_time(candidate, poses, timing)
+                t = route_time(candidate, poses, timing, home)
                 if t < best_time - 1e-9:
                     order, best_time, improved = candidate, t, True
         if not improved:
@@ -216,7 +231,7 @@ def move_command(motor, steps):
     return f"#MOVESTEPS{motor}{direction}{abs(steps)}"
 
 
-def build_sequence(poses, order, timing, enable_wait, disable_at_end):
+def build_sequence(poses, order, timing, enable_wait, disable_at_end, home=DEFAULT_HOME):
     """Return (lines of the sequence file, rows of the pose table)."""
     lines = [f"safe #STOPSTEPPER{PITCH_MOTOR}", f"safe #STOPSTEPPER{ROLL_MOTOR}"]
     # [command, wait, comment before it, notes between it and its wait];
@@ -250,12 +265,13 @@ def build_sequence(poses, order, timing, enable_wait, disable_at_end):
         return bool(moves)
 
     rows = []
-    pitch, roll = 0, 0
-    states = walk(order, poses)
+    pitch, roll = home
+    states = walk(order, poses, home)
     for number, (i, p, r) in enumerate(states, 1):
         pose = poses[i]
+        from_home = (p - home[0]) * STEP_DEG
         comment = (f"pose {number}/{len(states)} (index {i}): pitch "
-                   f"{p * STEP_DEG:.1f} deg, roll {r * STEP_DEG:.1f} deg")
+                   f"{p * STEP_DEG:.1f} deg ({from_home:.1f} from home), roll {r * STEP_DEG:.1f} deg")
         if not go_to(pitch, roll, p, r, comment):
             last_command()[3].append(comment + ": no move, already there")
         pitch, roll = p, r
@@ -267,13 +283,14 @@ def build_sequence(poses, order, timing, enable_wait, disable_at_end):
             "order": number, "pose_index": i,
             "target_x": pose.target[0], "target_y": pose.target[1], "target_z": pose.target[2],
             "pitch_deg": round(p * STEP_DEG, 6), "roll_deg": round(r * STEP_DEG, 6),
+            "pitch_from_home_deg": round(from_home, 6),
             "pitch_steps": p, "roll_steps": r,
             "gravity_x": reached[0], "gravity_y": reached[1], "gravity_z": reached[2],
             "error_deg": angle_deg(pose.target, reached),
             "hold_start_s": round(hold_start, 3), "hold_end_s": round(hold_start + timing.hold, 3),
         })
 
-    if go_to(pitch, roll, 0, 0, "back home"):
+    if go_to(pitch, roll, home[0], home[1], "back home"):
         last_command()[1] += timing.settle
     if disable_at_end:
         add(f"#DIS{DEVICE}", 0.0, "motors off")
@@ -325,6 +342,9 @@ def main(argv=None):
     parser.add_argument("--sequential", action="store_true",
                         help="turn the pitch, then the roll, instead of both at the same time "
                              "(if the STM32 cannot turn both motors at once)")
+    parser.add_argument("--home", choices=list(HOMES), default="hanging",
+                        help="home position, where the run starts and ends (default: hanging, "
+                             "where the arm settles with the motors off; flat: IMU flat, z up)")
     parser.add_argument("--keep-enabled", action="store_true",
                         help=f"do not send #DIS{DEVICE} at the end")
     parser.add_argument("-o", "--output", default="sequence.txt",
@@ -338,10 +358,11 @@ def main(argv=None):
     timing = Timing(args.speed, args.hold, args.settle, args.margin, args.margin_fraction,
                     simultaneous=not args.sequential)
     poses = poses_on_grid(generate_pitch_roll_poses(args.n))
-    order = (optimize_order(poses, timing) if args.order == "optimized"
+    home = HOMES[args.home]
+    order = (optimize_order(poses, timing, home) if args.order == "optimized"
              else list(range(len(poses))))
     lines, rows, total = build_sequence(poses, order, timing, args.enable_wait,
-                                        not args.keep_enabled)
+                                        not args.keep_enabled, home)
 
     output = Path(args.output)
     poses_path = Path(args.poses) if args.poses else output.with_name(output.stem + "_poses.csv")
@@ -349,7 +370,7 @@ def main(argv=None):
         f"; Calibration run of the two-motor rig: {args.n} poses, generated by make_sequence.py",
         f"; on {datetime.now():%Y-%m-%d %H:%M}, with: {' '.join(sys.argv[1:] if argv is None else argv)}",
         f"; Predicted duration: {total / 60:.1f} min. Poses and hold times: {poses_path.name}",
-        "; START WITH THE RIG AT HOME (pitch 0, roll 0, IMU upright).",
+        f"; START WITH THE RIG AT HOME ({args.home}: {HOME_DESCRIPTIONS[args.home]}).",
     ]
     output.write_text("\n".join(header + lines) + "\n", encoding="utf-8")
     with open(poses_path, "w", newline="", encoding="utf-8") as file:

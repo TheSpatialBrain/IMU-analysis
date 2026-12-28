@@ -8,7 +8,9 @@ would not tolerate or what the sequence did not plan:
 
 - a command sent to a motor that is still turning (the wait before it was too
   short);
-- a pitch beyond +-90 degrees or a roll beyond +-180 degrees from home;
+- a pitch beyond +-90 degrees or a roll beyond +-180 degrees (angles of the
+  math framework, from the home where the run starts: --home as in
+  make_sequence.py);
 - the position at the end, which should be home.
 
     python stm32_simulator.py                  (in a first terminal)
@@ -16,7 +18,8 @@ would not tolerate or what the sequence did not plan:
 
 What the real STM32 does when a motor receives a move while it is turning is
 not known: here, with --strict, it answers #KO; otherwise #OK, and the new
-move starts after the current one. Python 3.8+, standard library only.
+move starts after the current one. Python 3.8+, standard library only (it
+imports the settings of the rig from make_sequence.py, in this folder).
 """
 
 import argparse
@@ -25,11 +28,13 @@ import socket
 import sys
 import time
 
-DEVICE = 3
-STEPS_PER_REV = 200
-MICROSTEPS = 16
-STEP_DEG = 360 / STEPS_PER_REV
-LIMITS = {1: 90.0, 2: 180.0}  # degrees from home: pitch (motor 1), roll (motor 2)
+# Settings of the rig, shared with the sequences (make_sequence.py imports
+# nothing but the standard library at load time)
+from make_sequence import (DEVICE, HOMES, MICROSTEPS, PITCH_LIMIT, POSITIVE_DIRECTION,
+                           ROLL_LIMIT, STEP_DEG)
+
+LIMITS = {1: PITCH_LIMIT, 2: ROLL_LIMIT}  # in steps of the math framework, either side of 0
+NAMES = {1: "pitch", 2: "roll"}
 
 COMMANDS = [
     (re.compile(rf"#EN{DEVICE}"), "enable"),
@@ -46,7 +51,6 @@ class Motor:
         self.speed = None      # microsteps/s
         self.moves = []        # (t_start, t_end, position at start, at end), in time order
         self.home = 0.0        # position before the first move, in full steps
-        self.extreme = 0.0     # largest |position| reached, in steps
 
     @property
     def busy_until(self):
@@ -69,7 +73,6 @@ class Motor:
         p0 = self.position_at(t0)
         p1 = p0 + steps
         self.moves.append((t0, t0 + abs(steps) * MICROSTEPS / self.speed, p0, p1))
-        self.extreme = max(self.extreme, abs(p1))
         return p1
 
     def stop(self, now):
@@ -79,12 +82,19 @@ class Motor:
 
 
 class Rig:
-    def __init__(self, strict=False):
+    def __init__(self, strict=False, home="hanging"):
         self.strict = strict
         self.enabled = False
-        self.motors = {1: Motor(1), 2: Motor(2)}
+        self.motors = {1: Motor(1), 2: Motor(2)}  # positions in steps, direction 1 positive
+        self.home = dict(zip((1, 2), HOMES[home]))  # angles of the math framework, in steps
+        self.sign = {m: 1 if POSITIVE_DIRECTION[m] == 1 else -1 for m in (1, 2)}
+        self.extreme = {1: abs(self.home[1]), 2: abs(self.home[2])}
         self.warnings = []
         self.t0 = time.monotonic()
+
+    def angle(self, motor, position):
+        """Angle of the math framework (pitch or roll), in steps, at a motor position."""
+        return self.home[motor] + self.sign[motor] * position
 
     def warn(self, text):
         line = f"{time.monotonic() - self.t0:9.3f} s  WARNING: {text}"
@@ -128,27 +138,32 @@ class Rig:
                       f"turning for {m.busy_until - now:.3f} s")
             if self.strict:
                 return False
-        target = m.add_move(now, steps if direction == "1" else -steps)
-        if abs(target) * STEP_DEG > LIMITS[m.number] + 1e-9:
-            self.warn(f"motor {motor} goes to {target * STEP_DEG:.1f} degrees, "
-                      f"beyond +-{LIMITS[m.number]:.0f}")
+        target = self.angle(m.number, m.add_move(now, steps if direction == "1" else -steps))
+        self.extreme[m.number] = max(self.extreme[m.number], abs(target))
+        if abs(target) > LIMITS[m.number] + 1e-9:
+            self.warn(f"motor {motor} takes the {NAMES[m.number]} to {target * STEP_DEG:.1f} "
+                      f"degrees, beyond +-{LIMITS[m.number] * STEP_DEG:.0f}")
         return True
 
     def stop(self, now, motor):
         self.motors[int(motor)].stop(now)
         return True
 
+    def at_home(self, now=None):
+        now = time.monotonic() if now is None else now
+        return all(abs(m.position_at(now)) < 1e-9 for m in self.motors.values())
+
     def report(self):
         now = time.monotonic()
-        print("Positions: " + ", ".join(
-            f"motor {m.number} {m.position_at(now) * STEP_DEG:.1f} deg "
-            f"(furthest {m.extreme * STEP_DEG:.1f})" for m in self.motors.values()),
-            flush=True)
+        print("Angles: " + ", ".join(
+            f"{NAMES[m.number]} {self.angle(m.number, m.position_at(now)) * STEP_DEG:.1f} deg "
+            f"(furthest {self.extreme[m.number] * STEP_DEG:.1f})" for m in self.motors.values())
+            + (", back home" if self.at_home(now) else ", NOT back home"), flush=True)
         print(f"{len(self.warnings)} warning(s)", flush=True)
 
 
-def serve(host, port, strict, once):
-    rig = Rig(strict)
+def serve(host, port, strict, once, home="hanging"):
+    rig = Rig(strict, home)
     with socket.create_server((host, port)) as server:
         print(f"Simulated STM32 on {host}:{port}", flush=True)
         while True:
@@ -182,9 +197,11 @@ def main():
                         help="answer #KO to a move sent to a motor that is still turning")
     parser.add_argument("--once", action="store_true",
                         help="stop after the first client; exit code 1 if there were warnings")
+    parser.add_argument("--home", choices=list(HOMES), default="hanging",
+                        help="home where the sequence starts (as in make_sequence.py; default hanging)")
     args = parser.parse_args()
     try:
-        return serve(args.host, args.port, args.strict, args.once)
+        return serve(args.host, args.port, args.strict, args.once, args.home)
     except KeyboardInterrupt:
         return 0
 

@@ -30,10 +30,10 @@ def free_port():
         return s.getsockname()[1]
 
 
-def start_simulator(strict=False):
+def start_simulator(strict=False, home="hanging"):
     """Simulated STM32 in a thread; return its port and its Rig."""
     port = free_port()
-    rig = sim.Rig(strict)
+    rig = sim.Rig(strict, home)
     server = socket.create_server(("127.0.0.1", port))
 
     def run():
@@ -116,21 +116,44 @@ class TestSequence(unittest.TestCase):
         return path, rows
 
     def test_file_is_valid_and_ends_at_home(self):
-        path, rows = self.generate("40", "--hold", "5", "--speed", "800")
-        steps, safe = load_sequence(path, repeat=2)
-        self.assertEqual(safe, ["#STOPSTEPPER1", "#STOPSTEPPER2"])
-        commands = [command for command, _ in steps]
-        self.assertEqual(commands[:3], ["#EN3", "#STEPSPEED1800", "#STEPSPEED2800"])
-        self.assertEqual(commands[-1], "#DIS3")
-        position = {1: 0, 2: 0}
-        for command in commands:
-            if command.startswith("#MOVESTEPS"):
-                motor, direction, n = int(command[10]), command[11], int(command[12:])
-                position[motor] += n if direction == str(ms.POSITIVE_DIRECTION[motor]) else -n
-                self.assertLessEqual(abs(position[1]), ms.PITCH_LIMIT)
-                self.assertLessEqual(abs(position[2]), ms.ROLL_LIMIT)
-        self.assertEqual(position, {1: 0, 2: 0})
-        self.assertEqual(sorted(int(r["pose_index"]) for r in rows), list(range(40)))
+        for home in ("hanging", "flat"):
+            with self.subTest(home=home):
+                path, rows = self.generate("40", "--hold", "5", "--speed", "800", "--home", home)
+                steps, safe = load_sequence(path, repeat=2)
+                self.assertEqual(safe, ["#STOPSTEPPER1", "#STOPSTEPPER2"])
+                commands = [command for command, _ in steps]
+                self.assertEqual(commands[:3], ["#EN3", "#STEPSPEED1800", "#STEPSPEED2800"])
+                self.assertEqual(commands[-1], "#DIS3")
+                # Angles of the math framework, in steps, from home
+                angle = dict(zip((1, 2), ms.HOMES[home]))
+                for command in commands:
+                    if command.startswith("#MOVESTEPS"):
+                        motor, direction, n = int(command[10]), command[11], int(command[12:])
+                        angle[motor] += n if direction == str(ms.POSITIVE_DIRECTION[motor]) else -n
+                        self.assertLessEqual(abs(angle[1]), ms.PITCH_LIMIT)
+                        self.assertLessEqual(abs(angle[2]), ms.ROLL_LIMIT)
+                self.assertEqual(angle, dict(zip((1, 2), ms.HOMES[home])))
+                self.assertEqual(sorted(int(r["pose_index"]) for r in rows), list(range(40)))
+                self.assertIn(f"AT HOME ({home}", path.read_text())
+
+    def test_hanging_home_is_the_default(self):
+        path, rows = self.generate("30", "--hold", "1", "--speed", "800")
+        self.assertIn("AT HOME (hanging", path.read_text())
+        self.assertEqual(ms.HOMES["hanging"], (-ms.PITCH_LIMIT, 0))
+        # The accelerometer reads x = -1 g at home
+        np.testing.assert_allclose(ms.gravity(*ms.HOMES["hanging"]), (-1, 0, 0), atol=1e-12)
+        # From home, the pitch of every pose is 0 to 180 degrees
+        pitch = [float(r["pitch_from_home_deg"]) for r in rows]
+        self.assertGreaterEqual(min(pitch), 0)
+        self.assertLessEqual(max(pitch), 180)
+        for r in rows:
+            self.assertAlmostEqual(float(r["pitch_from_home_deg"]), float(r["pitch_deg"]) + 90)
+
+    def test_same_poses_from_both_homes(self):
+        _, hanging = self.generate("25", "--hold", "1", "--speed", "800", "--home", "hanging")
+        _, flat = self.generate("25", "--hold", "1", "--speed", "800", "--home", "flat")
+        reached = lambda rows: sorted((r["pose_index"], r["pitch_steps"]) for r in rows)
+        self.assertEqual(reached(hanging), reached(flat))
 
     def check_waits(self, path, speed):
         """Each motor gets its next command only after its move has ended."""
@@ -173,8 +196,8 @@ class TestSequence(unittest.TestCase):
 
 
 class TestWithSimulator(unittest.TestCase):
-    def run_file(self, path, strict=False):
-        port, rig = start_simulator(strict)
+    def run_file(self, path, strict=False, home="hanging"):
+        port, rig = start_simulator(strict, home)
         steps, safe = load_sequence(path)
         log_path = Path(tempfile.mkdtemp()) / "run.csv"
         run_log = RunLog(log_path)
@@ -185,32 +208,42 @@ class TestWithSimulator(unittest.TestCase):
         return code, rig, log_path
 
     def test_generated_sequence_runs_without_warnings(self):
-        folder = Path(tempfile.mkdtemp())
-        path = folder / "fast.txt"
-        ms.main(["15", "--hold", "0.05", "--speed", "32000", "--settle", "0",
-                 "--margin", "0.02", "--enable-wait", "0", "-o", str(path)])
-        code, rig, log_path = self.run_file(path, strict=True)
+        for home in ("hanging", "flat"):
+            with self.subTest(home=home):
+                folder = Path(tempfile.mkdtemp())
+                path = folder / "fast.txt"
+                ms.main(["15", "--hold", "0.05", "--speed", "32000", "--settle", "0",
+                         "--margin", "0.02", "--enable-wait", "0", "--home", home, "-o", str(path)])
+                code, rig, log_path = self.run_file(path, strict=True, home=home)
+                self.assertEqual(code, 0)
+                self.assertEqual(rig.warnings, [])
+                self.assertTrue(rig.at_home())
+                with open(log_path, newline="") as file:
+                    rows = list(csv.DictReader(file))
+                self.assertEqual(rows[-1]["command"], "#DIS3")
+                self.assertTrue(all(r["answer"] == "#OK" for r in rows))
+
+    def test_simulator_reports_a_pitch_beyond_the_limits(self):
+        # From the hanging home, a clockwise pitch (direction 1) goes below -90 degrees
+        path = Path(tempfile.mkdtemp()) / "below.txt"
+        path.write_text("#EN3\nwait 0\n#STEPSPEED132000\nwait 0\n#MOVESTEPS1110\nwait 0.1\n"
+                        "#MOVESTEPS1210\nwait 0.1\n")
+        code, rig, _ = self.run_file(path)
         self.assertEqual(code, 0)
-        self.assertEqual(rig.warnings, [])
-        now = time.monotonic()
-        for motor in rig.motors.values():
-            self.assertAlmostEqual(motor.position_at(now), 0)
-        with open(log_path, newline="") as file:
-            rows = list(csv.DictReader(file))
-        self.assertEqual(rows[-1]["command"], "#DIS3")
-        self.assertTrue(all(r["answer"] == "#OK" for r in rows))
+        self.assertEqual(len(rig.warnings), 1)
+        self.assertIn("pitch to -108.0 degrees", rig.warnings[0])
 
     def test_early_move_is_reported_and_ko_stops_both_motors(self):
         path = Path(tempfile.mkdtemp()) / "bad.txt"
         path.write_text("safe #STOPSTEPPER1\nsafe #STOPSTEPPER2\n#EN3\nwait 0\n"
-                        "#STEPSPEED1800\nwait 0\n#MOVESTEPS1150\nwait 0.1\n"
+                        "#STEPSPEED1800\nwait 0\n#MOVESTEPS1250\nwait 0.1\n"
                         "#MOVESTEPS1250\nwait 0.1\n#BAD\n")
         code, rig, _ = self.run_file(path)
         self.assertEqual(code, 1)
         self.assertEqual(len(rig.warnings), 1)
         self.assertIn("still turning", rig.warnings[0])
-        # Stopped about 0.2 s into the first move: 10 of its 50 steps
-        position = rig.motors[1].position_at(time.monotonic())
+        # Stopped about 0.2 s into the first move: 10 of its 50 steps (direction 2)
+        position = -rig.motors[1].position_at(time.monotonic())
         self.assertGreater(position, 5)
         self.assertLess(position, 20)
         self.assertEqual(rig.motors[1].busy_until, rig.motors[1].moves[-1][1])

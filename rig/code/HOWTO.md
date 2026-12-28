@@ -99,12 +99,12 @@ PC    > exit
 
 The directions of the motors are set in `make_sequence.py` from the mounting of the rig (see [`README.md`](README.md), section 2): a positive pitch is motor 1 counter-clockwise (`#MOVESTEPS12…`), a positive roll is motor 2 clockwise (`#MOVESTEPS21…`). One pose confirms them, and the order of the two rotations, with the IMU recording:
 
-1. Put the rig at **home**: pitch 0, roll 0, IMU flat.
-2. Start the IMU recording.
-3. Pitch and roll +30.6 degrees (17 steps each), wait a few seconds, then back home and motors off:
+1. Put the rig at **home**: motors off (`python stm32_client.py -c "#DIS3"`), let the arm hang, and turn the roll to its mark (IMU z pointing North).
+2. Start the IMU recording. At home, the accelerometer should read **x ≈ −1 g, y ≈ 0, z ≈ 0**. The roll does not change this reading: only the mark sets it.
+3. Pitch and roll +30.6 degrees: motor 1 turns 90 + 30.6 degrees counter-clockwise (67 steps) and motor 2 30.6 degrees clockwise (17 steps). Wait a few seconds, then back home and motors off:
    ```bash
-   python stm32_client.py -c "#EN3" "#STEPSPEED1800" "#STEPSPEED2800" "#MOVESTEPS1217" "#MOVESTEPS2117"
-   python stm32_client.py -c "#MOVESTEPS1117" "#MOVESTEPS2217" "#DIS3"
+   python stm32_client.py -c "#EN3" "#STEPSPEED1800" "#STEPSPEED2800" "#MOVESTEPS1267" "#MOVESTEPS2117"
+   python stm32_client.py -c "#MOVESTEPS1167" "#MOVESTEPS2217" "#DIS3"
    ```
 4. During the wait, the accelerometer should read **x ≈ +0.51 g, y ≈ −0.44 g, z ≈ +0.74 g**.
    - x and y swapped (x ≈ +0.44, y ≈ −0.51): the rotations do not compose as expected; tell whoever maintains the code.
@@ -149,7 +149,7 @@ The simulator takes as long as the run. At the end, it should print `0 warning(s
 ### 3.3 Before the run
 
 - `python stm32_network.py check` ends with `The PC can reach the STM32.`
-- The rig is at **home** (pitch 0, roll 0, IMU upright): the motors have no position sensor, so the run assumes it starts there.
+- The rig is at **home**: motors off and the arm hanging (the accelerometer reads x ≈ −1 g), the roll on its mark. The motors have no position sensor, so the run assumes it starts there.
 - Nothing can hit the rig or catch its cables.
 
 ### 3.4 Run
@@ -169,9 +169,9 @@ Safe stop: #STOPSTEPPER1, #STOPSTEPPER2
 Sequence complete.
 ```
 
-Each line shows the clock time, the command and its answer. At the end, the rig is back home and the motors are off. Stop the IMU recording.
+Each line shows the clock time, the command and its answer. At the end, the rig is back home (the arm hanging) and the motors are off. Stop the IMU recording.
 
-**To stop early**, press Ctrl+C: both motors stop (`SAFE STOP #STOPSTEPPER1 -> #OK`, then motor 2). The rig is then somewhere between two poses: bring it back home (by hand with the motors off, or with `stm32_client.py`) before the next run.
+**To stop early**, press Ctrl+C: both motors stop (`SAFE STOP #STOPSTEPPER1 -> #OK`, then motor 2). The rig is then somewhere between two poses: bring it back home before the next run. Switch the motors off (`python stm32_client.py -c "#DIS3"`): the arm hangs by itself. Then turn the roll to its mark.
 
 ### 3.5 Keep the files together
 

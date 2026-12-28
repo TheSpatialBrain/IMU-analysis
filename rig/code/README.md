@@ -53,9 +53,9 @@ The STM32 answers `#OK` as soon as it **accepts** a command, not when a move is 
 | `#MOVESTEPS<motor><direction><steps>` | Turn motor 1 or 2, in direction 1 or 2, by a number of **full** steps (200 per turn, 1.8 degrees each). |
 | `#STOPSTEPPER<motor>` | Stop motor 1 or 2. |
 
-Motor 1 has a horizontal shaft and turns the pitch, within [−90, 90] degrees of home; motor 2, carried by motor 1, turns the roll, within [−180, 180] degrees. These limits keep the cables from winding up.
+Motor 1 has a horizontal shaft and turns the pitch, within [−90, 90] degrees of the flat position (0 to 180 degrees counter-clockwise from the hanging home, below); motor 2, carried by motor 1, turns the roll, within [−180, 180] degrees. These limits keep the cables from winding up.
 
-**Mounting and directions.** Direction 1 turns a motor clockwise, direction 2 counter-clockwise, looking along its shaft. Motor 2 is mounted on the shaft of motor 1 (hub and bracket), its shaft perpendicular to that of motor 1, and the IMU is mounted on motor 2, its x axis along the shaft of motor 2. At home, the IMU is flat (z up, x and y horizontal), the shaft of motor 1 points East and that of motor 2 North. From home:
+**Mounting and directions.** Direction 1 turns a motor clockwise, direction 2 counter-clockwise, looking along its shaft. Motor 2 is mounted on the shaft of motor 1 (hub and bracket), its shaft perpendicular to that of motor 1, and the IMU is mounted on motor 2, its x axis along the shaft of motor 2. In the **flat position**, the IMU is flat (z up, x and y horizontal), the shaft of motor 1 points East and that of motor 2 North. From the flat position:
 
 | Move | Accelerometer | Angle of the math framework |
 |---|---|---|
@@ -65,6 +65,13 @@ Motor 1 has a horizontal shaft and turns the pitch, within [−90, 90] degrees o
 | Motor 2, 90 degrees clockwise (`#MOVESTEPS2150`) | y ≈ −1 g | roll φ = +90 degrees |
 
 So a positive pitch is motor 1 counter-clockwise, and a positive roll is motor 2 clockwise: `POSITIVE_DIRECTION = {PITCH_MOTOR: 2, ROLL_MOTOR: 1}` in `make_sequence.py`. If the mounting changes, change it there.
+
+**Home.** The motors have no position sensor: every run starts and ends at a home position, from which all the moves are counted. By default, home is the **hanging position**, where the arm of motor 2 settles by its weight when the motors are off: motor 1 turned 90 degrees clockwise from the flat position, so the IMU x axis points down, y West and z North. In the angles of the math framework, it is pitch θ = −90 degrees and roll φ = 0, and the accelerometer reads (−1, 0, 0) g. From there, the poses take the pitch from 0 to 180 degrees counter-clockwise: the same range of motor 1, and the same poses, as from the flat position. Two consequences:
+
+- The pitch of home sets itself: switch the motors off (`#DIS3`) and let the arm hang. The hanging position may be slightly off vertical (the centre of mass of the arm, the detent torque of motor 1), and `#EN3` moves it to the nearest full step: at home, the accelerometer should read z ≈ 0.
+- The roll of home cannot be seen by the accelerometer: at home, the shaft of motor 2 is vertical, so turning it turns the IMU around gravity. Set it with a mark (z pointing North). An error there turns all the poses together around the x axis of the IMU: the calibration, which uses only the norm of the acceleration, is not affected, but the directions predicted in the table of poses are.
+
+At the end of a run, the rig comes back home before `#DIS3`, so nothing moves when the motors lose their torque. `make_sequence.py --home flat` starts and ends the runs at the flat position instead.
 
 ---
 
@@ -77,7 +84,7 @@ So a positive pitch is motor 1 counter-clockwise, and a positive roll is motor 2
    This writes `sequence.txt` and `sequence_poses.csv`, and prints the predicted duration (about 10 minutes here). `python make_sequence.py --help` lists the other options.
 2. **Test it with the simulator** (optional, takes as long as the run): in a first terminal, `python stm32_simulator.py`; in a second one, `python stm32_sequence.py sequence.txt --host 127.0.0.1`. The simulator prints a warning if a command reaches a motor that is still turning, or if an angle goes beyond its limits.
 3. **Connect to the STM32**: `python stm32_network.py apply` once (section 1), then `python stm32_network.py check`.
-4. **Put the rig at home**: pitch 0, roll 0, IMU upright. The motors have no position sensor: every run must start at home, and ends there.
+4. **Put the rig at home** (section 2): motors off, the arm hanging, the roll on its mark. The motors have no position sensor: every run must start at home, and ends there.
 5. **Start the IMU recording, then run the sequence**, keeping a log of the commands:
    ```bash
    python stm32_sequence.py sequence.txt --log run.csv
@@ -98,7 +105,7 @@ So a positive pitch is motor 1 counter-clockwise, and a positive roll is motor 2
 
 **Poses.** `generate_pitch_roll_poses()` of `imu_analysis` spreads the poses over the sphere (Fibonacci sphere) and gives the pitch θ and roll φ of each. The angles are rounded to whole steps (1.8 degrees), and the positions of the motors are counted in steps, so that rounding errors do not add up.
 
-**Order of the two rotations.** Two rotations do not commute in general, but here the order of the moves does not matter. Take the axes of the IMU at home: x along the shaft of motor 2 (North), y to the West, z up; the shaft of motor 1 then points along −y (East). Turning motor 1 counter-clockwise by α and motor 2 counter-clockwise by β gives the orientation $`R = R_y(-\alpha)\,R_x(\beta)`$: motor 2 is carried by motor 1, so its rotation comes second in the product, whichever motor moved first. Gravity in the frame of the IMU is then
+**Order of the two rotations.** Two rotations do not commute in general, but here the order of the moves does not matter. Take the axes of the IMU in the flat position: x along the shaft of motor 2 (North), y to the West, z up; the shaft of motor 1 then points along −y (East). Turning motor 1 counter-clockwise by α and motor 2 counter-clockwise by β gives the orientation $`R = R_y(-\alpha)\,R_x(\beta)`$: motor 2 is carried by motor 1, so its rotation comes second in the product, whichever motor moved first. Gravity in the frame of the IMU is then
 
 $$\mathbf{g}_\text{IMU} = R^T (0, 0, 1)^T = R_x(-\beta)\,R_y(\alpha)\,(0, 0, 1)^T,$$
 
@@ -114,7 +121,7 @@ the formula of the math framework ($`R_x(\phi)R_y(\theta)\mathbf{v}_0`$) with θ
 
 ## 5. Checks to make once on the rig
 
-1. **Directions** (done: see "Mounting and directions" in section 2). To confirm the whole model, signs and order of the rotations, with one pose: from home, pitch and roll +30.6 degrees (`#MOVESTEPS1217` and `#MOVESTEPS2117`) should read x ≈ +0.51 g, y ≈ −0.44 g, z ≈ +0.74 g. With the rotations in the other order, x and y would be swapped (+0.44 and −0.51).
+1. **Directions** (done: see "Mounting and directions" in section 2). To confirm the whole model, signs and order of the rotations, with one pose: from the hanging home, pitch +30.6 degrees and roll +30.6 degrees (`#MOVESTEPS1267`, i.e. 90 + 30.6 degrees counter-clockwise, and `#MOVESTEPS2117`) should read x ≈ +0.51 g, y ≈ −0.44 g, z ≈ +0.74 g. With the rotations in the other order, x and y would be swapped (+0.44 and −0.51). See [`HOWTO.md`](HOWTO.md), section 2.
 2. **Timing.** Watch a run with long moves: each move should end before the next command. If not, increase `--margin`.
 3. **Both motors at once.** The sequences turn both motors at the same time: check that the STM32 does (otherwise, generate them with `--sequential`). And what does it do with a `#MOVESTEPS` for a motor that is still turning (rejects it, queues it, or replaces the current move)? The waits are meant to avoid it, with their margin.
 
